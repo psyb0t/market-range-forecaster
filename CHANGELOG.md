@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.2 (2026-12-07)
+
+- Added `examples/bars/`, a synthetic set of 15-minute, hourly and daily bars to try `predict` on, and example rows of all three files in the README and the agent skill.
+- Added a Contents list to the README.
+
 ## v0.1.1 (2026-12-07)
 
 - Added sponsorship links: GitHub Sponsors and Buy Me a Coffee in the README, and the repository's funding file.

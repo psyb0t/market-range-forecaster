@@ -10,6 +10,19 @@ A command-line Docker image that forecasts how far a market will move over the n
 
 The model is published on Hugging Face as [psyb0t/market-range-forecaster](https://huggingface.co/psyb0t/market-range-forecaster), with how it was built and tested and how it scored. The image holds the code only: on first use it downloads the model files from there into a directory you mount, and reuses them after that.
 
+## Contents
+
+- [Quick start](#quick-start)
+- [Input files](#input-files)
+- [The clock](#the-clock)
+- [Check the install](#check-the-install)
+- [Train your own](#train-your-own)
+- [Use it from Python](#use-it-from-python)
+- [Agent integrations](#agent-integrations)
+- [Development](#development)
+- [Sponsor](#sponsor)
+- [License](#license)
+
 ## Quick start
 
 Put three CSV files of closed bars in a directory (15-minute, 1-hour and daily bars of one market, oldest first) and run:
@@ -56,7 +69,45 @@ Add `--json` for one JSON object per forecast, for a bot to read:
 
 ## Input files
 
-Each CSV has the columns `time,open,high,low,close,tick_volume`. `time` is when the bar opened, in Unix seconds on the broker's server clock. Give more than 3,000 15-minute bars (about 6 weeks), 1,000 hourly bars (about 8 weeks) and 1,000 daily bars (3 to 4 years). Use closed bars only; if the 15-minute file ends with the bar still forming, add `--drop-last`. `predict` refuses files that are too short, have the wrong spacing, or do not end together.
+Three CSV files of one market, oldest first, with the columns `time,open,high,low,close,tick_volume`. `time` is when the bar opened, in Unix seconds on the broker's server clock; `tick_volume` is the number of price updates in the bar. Rows from one set, with the same hour in all three files:
+
+`m15.csv`, 15-minute bars (here the four bars of one hour):
+
+```csv
+time,open,high,low,close,tick_volume
+1577847600,1.36224,1.36249,1.36098,1.36123,255
+1577848500,1.36123,1.36163,1.36075,1.36116,405
+1577849400,1.36116,1.36159,1.36071,1.36115,191
+1577850300,1.36115,1.36178,1.36085,1.36147,171
+```
+
+`h1.csv`, hourly bars (the same hour: first open, highest high, lowest low, last close, summed tick volume):
+
+```csv
+time,open,high,low,close,tick_volume
+1577847600,1.36224,1.36249,1.36071,1.36147,1022
+```
+
+`d1.csv`, daily bars (the day that hour belongs to):
+
+```csv
+time,open,high,low,close,tick_volume
+1577836800,1.36253,1.36332,1.36035,1.36077,7228
+```
+
+Give more than 3,000 15-minute bars (about 6 weeks), 1,000 hourly bars (about 8 weeks) and 1,000 daily bars (3 to 4 years). Use closed bars only; if the 15-minute file ends with the bar still forming, add `--drop-last`. `predict` refuses files that are too short, have the wrong spacing, or do not end together.
+
+[`examples/bars/`](examples/bars) holds a complete synthetic set (a made-up market, not real prices) with just over those minimums. Try the image on it:
+
+```bash
+mkdir -p model
+docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  -v "$PWD/model:/model" \
+  -v "$PWD/examples/bars:/data:ro" \
+  psyb0t/market-range-forecaster \
+  predict --m15 m15.csv --h1 h1.csv --d1 d1.csv
+```
 
 ## The clock
 

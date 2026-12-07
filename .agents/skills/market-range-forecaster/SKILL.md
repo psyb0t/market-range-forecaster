@@ -45,7 +45,15 @@ Three CSV files of one market, oldest first, columns `time,open,high,low,close,t
 - `h1.csv`: at least 1,000 bars;
 - `d1.csv`: at least 1,000 bars (3 to 4 years), all covering the same period.
 
-Closed bars only; if the 15-minute file ends with the bar still forming, add `--drop-last`.
+Closed bars only; if the 15-minute file ends with the bar still forming, add `--drop-last`. A 15-minute file starts like this:
+
+```csv
+time,open,high,low,close,tick_volume
+1577847600,1.36224,1.36249,1.36098,1.36123,255
+1577848500,1.36123,1.36163,1.36075,1.36116,405
+```
+
+A complete synthetic set to test with is in the repository's [`examples/bars/`](https://github.com/psyb0t/market-range-forecaster/tree/main/examples/bars).
 
 ## Predict
 
