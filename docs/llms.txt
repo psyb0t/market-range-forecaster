@@ -1,0 +1,17 @@
+# market-range-forecaster
+
+> Forecasts how far a market will move in the next hour, 4 hours and day from 15-minute bars: a likely range and a 90% limit, in ATR and in price, from a command-line Docker image.
+
+- [Home](https://psyb0t.github.io/market-range-forecaster/): what it is and where to start
+- [Getting started](https://psyb0t.github.io/market-range-forecaster/getting-started/): first forecast on the bundled synthetic bars
+- [Input files](https://psyb0t.github.io/market-range-forecaster/input-files/): the three CSV files, history, MetaTrader 5 export, the server clock
+- [Forecasts](https://psyb0t.github.io/market-range-forecaster/forecasts/): every output field and how to read it
+- [Command line](https://psyb0t.github.io/market-range-forecaster/command-line/): predict, check, train, options, environment, exit codes
+- [Python](https://psyb0t.github.io/market-range-forecaster/python/): install with pip, the API, running the ONNX file
+- [Training](https://psyb0t.github.io/market-range-forecaster/training/): train on your own bars
+- [How it works](https://psyb0t.github.io/market-range-forecaster/how-it-works/): the model, the data, the results
+- [Model inputs](https://psyb0t.github.io/market-range-forecaster/inputs/): the 28 inputs
+- [Troubleshooting](https://psyb0t.github.io/market-range-forecaster/troubleshooting/): every error message
+- [Agent integrations](https://psyb0t.github.io/market-range-forecaster/agent-integrations/): the skill for Claude Code, Codex and OpenClaw
+- [Development](https://psyb0t.github.io/market-range-forecaster/development/): layout, commands, releases
+- [Model card](https://huggingface.co/psyb0t/market-range-forecaster): results per year, market, broker and hour

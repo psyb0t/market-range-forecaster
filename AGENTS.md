@@ -21,12 +21,14 @@ Data flow: CSV files -> `bars.load_bars` / `check_bars` -> `features.build_from_
 - Python 3.12; numpy, pandas, onnxruntime; lightgbm, scikit-learn, onnx and onnxmltools for `train`.
 - uv with `uv.lock` (age gate: `exclude-newer` in `pyproject.toml`).
 - Docker: `Dockerfile` (runtime image, code only, model directory `/model`), `Dockerfile.dev` (tools).
-- CI: `.github/workflows/pipeline.yml` (code-workflow with lint, coverage and the security scan; the image on the default branch as `:latest` and `:sha-<commit>`; a `v*` tag promotes that image and cuts the release; badges), `mirror-and-archive.yml` (Codeberg and GitLab mirrors, Wayback), `issue-pull.yml`, `collaborators-only.yml`.
+- CI: `.github/workflows/pipeline.yml` (code-workflow with lint, coverage and the security scan; the image on the default branch as `:latest` and `:sha-<commit>`; a `v*` tag promotes that image and cuts the release; badges), `docs.yml` (the documentation site), `mirror-and-archive.yml` (Codeberg and GitLab mirrors, Wayback), `issue-pull.yml`, `collaborators-only.yml`.
 
 ## Layout
 
 - `src/market_range_forecaster/`: the package.
 - `tests/`: unit tests on a synthetic market (`conftest.py` trains a small model once per session); `tests/image_smoke.py` runs a built image.
+- `examples/bars/`: a synthetic set of bar files for trying the image.
+- `docs/`: the documentation pages; `website/`: their Docusaurus build, published to https://psyb0t.github.io/market-range-forecaster/ by `.github/workflows/docs.yml`.
 
 ## Dev workflow
 
@@ -37,6 +39,7 @@ make test-coverage            # tests, coverage threshold, coverage-percent.txt
 make sec                      # bandit, writes sec.sarif
 make build                    # runtime image (code only)
 make test-image               # build, then run check and predict in the image; MODEL_FROM=<dir> uses a local model
+make docs-build               # build the documentation site into website/build
 ```
 
 All tools run in the dev image; the host needs Docker, Make and Git.
@@ -56,3 +59,4 @@ Rules for every change: `.agents/rules/`.
 | --- | --- |
 | `generated-code.md` | `src/market_range_forecaster/` |
 | `model-release.md` | `hub.py`, model updates |
+| `docs.md` | `docs/`, `website/`, `README.md` |

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.3 (2026-12-07)
+
+- Added the documentation site at https://psyb0t.github.io/market-range-forecaster/: getting started, input files with a MetaTrader 5 export script, forecasts, command line, Python API, training, how it works, the 28 model inputs, troubleshooting, agent integrations and development.
+- The README keeps the quick start and links to the site for the details.
+- Release builds now publish the coverage badge from the build they promote.
+
 ## v0.1.2 (2026-12-07)
 
 - Added `examples/bars/`, a synthetic set of 15-minute, hourly and daily bars to try `predict` on, and example rows of all three files in the README and the agent skill.

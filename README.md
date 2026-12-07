@@ -13,11 +13,9 @@ The model is published on Hugging Face as [psyb0t/market-range-forecaster](https
 ## Contents
 
 - [Quick start](#quick-start)
-- [Input files](#input-files)
-- [The clock](#the-clock)
-- [Check the install](#check-the-install)
-- [Train your own](#train-your-own)
-- [Use it from Python](#use-it-from-python)
+- [Try it on the example bars](#try-it-on-the-example-bars)
+- [Your own bars](#your-own-bars)
+- [Documentation](#documentation)
 - [Agent integrations](#agent-integrations)
 - [Development](#development)
 - [Sponsor](#sponsor)
@@ -65,39 +63,11 @@ Add `--json` for one JSON object per forecast, for a bot to read:
 }
 ```
 
-`range4`, `range16` and `range96` are the next 4, 16 and 96 bars (hour, 4 hours, day); `_mean` is the likely range and `_q90` the limit. The values are in ATR, the size of a normal 15-minute bar at that moment, and in price. `untested` lists the windows that run into the weekend, which the model was never trained or scored on.
+`range4`, `range16` and `range96` are the next 4, 16 and 96 bars (hour, 4 hours, day); `_mean` is the likely range and `_q90` the limit. The values are in the 15-minute ATR(14) and in price. `untested` lists the windows that run into the weekend, which the model was never trained or scored on.
 
-## Input files
+## Try it on the example bars
 
-Three CSV files of one market, oldest first, with the columns `time,open,high,low,close,tick_volume`. `time` is when the bar opened, in Unix seconds on the broker's server clock; `tick_volume` is the number of price updates in the bar. Rows from one set, with the same hour in all three files:
-
-`m15.csv`, 15-minute bars (here the four bars of one hour):
-
-```csv
-time,open,high,low,close,tick_volume
-1577847600,1.36224,1.36249,1.36098,1.36123,255
-1577848500,1.36123,1.36163,1.36075,1.36116,405
-1577849400,1.36116,1.36159,1.36071,1.36115,191
-1577850300,1.36115,1.36178,1.36085,1.36147,171
-```
-
-`h1.csv`, hourly bars (the same hour: first open, highest high, lowest low, last close, summed tick volume):
-
-```csv
-time,open,high,low,close,tick_volume
-1577847600,1.36224,1.36249,1.36071,1.36147,1022
-```
-
-`d1.csv`, daily bars (the day that hour belongs to):
-
-```csv
-time,open,high,low,close,tick_volume
-1577836800,1.36253,1.36332,1.36035,1.36077,7228
-```
-
-Give more than 3,000 15-minute bars (about 6 weeks), 1,000 hourly bars (about 8 weeks) and 1,000 daily bars (3 to 4 years). Use closed bars only; if the 15-minute file ends with the bar still forming, add `--drop-last`. `predict` refuses files that are too short, have the wrong spacing, or do not end together.
-
-[`examples/bars/`](examples/bars) holds a complete synthetic set (a made-up market, not real prices) with just over those minimums. Try the image on it:
+[`examples/bars/`](examples/bars) holds a synthetic set of 15-minute, hourly and daily bars (a made-up market):
 
 ```bash
 mkdir -p model
@@ -109,76 +79,26 @@ docker run --rm \
   predict --m15 m15.csv --h1 h1.csv --d1 d1.csv
 ```
 
-## The clock
+## Your own bars
 
-The model expects server times on New York time + 7 hours (a common MetaTrader broker clock, on which 8:30 New York is 15:30). Tell it which clock your bars use with `--clock`. Check your server's offset from UTC in January, between the second and the last Sunday of March, and in July:
+Three CSV files of one market with the columns `time,open,high,low,close,tick_volume`, `time` in Unix seconds on the broker's server clock: more than 3,000 15-minute bars, 1,000 hourly and 1,000 daily. Set `--clock` to your server's clock (`ny7`, `eu_dst`, `utc`, `utc+2`, ...): a wrong clock gives wrong numbers without an error. [Input files](https://psyb0t.github.io/market-range-forecaster/input-files/) has an example of each file, a MetaTrader 5 export script and the clock table.
 
-| January | Mid-March | July | `--clock` |
-| --- | --- | --- | --- |
-| UTC+2 | UTC+3 | UTC+3 | `ny7` (default) |
-| UTC+2 | UTC+2 | UTC+3 | `eu_dst` |
-| UTC+2 | UTC+2 | UTC+2 | `utc+2` |
-| UTC+3 | UTC+3 | UTC+3 | `utc+3` |
-| UTC | UTC | UTC | `utc` |
+## Documentation
 
-A wrong clock gives wrong numbers without any error: the time of day carries most of the hour and 4-hour forecast.
+The full documentation is at **[psyb0t.github.io/market-range-forecaster](https://psyb0t.github.io/market-range-forecaster/)**:
 
-## Check the install
-
-```bash
-docker run --rm \
-  --user "$(id -u):$(id -g)" \
-  -v "$PWD/model:/model" \
-  psyb0t/market-range-forecaster \
-  check
-```
-
-It runs the model on its stored examples and, on a synthetic market, checks that the inputs at a bar do not change when the later bars are removed. It exits non-zero if either fails.
-
-## Train your own
-
-```bash
-mkdir -p my-model
-docker run --rm \
-  --user "$(id -u):$(id -g)" \
-  -v "$PWD/my-bars:/data/bars:ro" \
-  -v "$PWD/my-model:/data/model" \
-  psyb0t/market-range-forecaster \
-  train --bars bars --out model --clock ny7
-```
-
-`my-bars/` holds one directory per feed, named `<market>__<broker>`, each with `m15.csv`, `h1.csv` and `d1.csv`. It trains the same recipe as the published model, keeps the last 12 months aside and scores them against the HAR-D benchmark, and writes the model to `my-model/`. `--user` lets it write there as you. Forecast with your model:
-
-```bash
-docker run --rm \
-  -v "$PWD/bars:/data/bars:ro" \
-  -v "$PWD/my-model:/data/model:ro" \
-  psyb0t/market-range-forecaster \
-  predict --m15 bars/m15.csv --h1 bars/h1.csv --d1 bars/d1.csv --model-dir model
-```
-
-## Use it from Python
-
-The package installs with pip from this repository (Python 3.12 or newer) and downloads the model from Hugging Face the same way the image does:
-
-```bash
-pip install git+https://github.com/psyb0t/market-range-forecaster
-```
-
-```python
-from market_range_forecaster.bars import check_bars, load_bars
-from market_range_forecaster.forecast import Model, forecast
-from market_range_forecaster.hub import download_model
-
-model = Model(download_model("model"))  # plain files in ./model, downloaded once
-
-m15, h1, d1 = (load_bars(f, clock="ny7") for f in ("m15.csv", "h1.csv", "d1.csv"))
-check_bars(m15, h1, d1)  # raises BarsError with the reason
-row = forecast(model, m15, h1, d1, last=1).iloc[-1]
-print("next 4 hours: likely", row["range16_mean_price"], "limit", row["range16_q90_price"])
-```
-
-`forecast` returns one row per bar with the same fields as `predict --json`.
+| Page | What it covers |
+| --- | --- |
+| [Getting started](https://psyb0t.github.io/market-range-forecaster/getting-started/) | first forecast, keeping the model, checking the install |
+| [Input files](https://psyb0t.github.io/market-range-forecaster/input-files/) | the three files, history, MetaTrader 5 export, the clock |
+| [Forecasts](https://psyb0t.github.io/market-range-forecaster/forecasts/) | every output field, how to read it, stops and targets |
+| [Command line](https://psyb0t.github.io/market-range-forecaster/command-line/) | `predict`, `check`, `train`, options, exit codes |
+| [Python](https://psyb0t.github.io/market-range-forecaster/python/) | `pip install`, the API, running the ONNX file directly |
+| [Training](https://psyb0t.github.io/market-range-forecaster/training/) | training on your own bars |
+| [How it works](https://psyb0t.github.io/market-range-forecaster/how-it-works/) | the model, the data, the results |
+| [Model inputs](https://psyb0t.github.io/market-range-forecaster/inputs/) | the 28 inputs |
+| [Troubleshooting](https://psyb0t.github.io/market-range-forecaster/troubleshooting/) | every error message |
+| [Development](https://psyb0t.github.io/market-range-forecaster/development/) | layout, Make targets, releases |
 
 ## Agent integrations
 
@@ -204,17 +124,7 @@ openclaw skills install @psyb0t/market-range-forecaster
 
 ## Development
 
-Everything runs in Docker; the host needs Docker, Make and Git.
-
-```bash
-make help            # every operation
-make lint            # ruff and mypy
-make test-coverage   # tests with the coverage threshold
-make build           # the image, model from Hugging Face
-make test-image      # build, then run check and predict in the image
-```
-
-Layout: `src/market_range_forecaster/` (the package; the model's input, label and training code is generated from the code the published model was trained with), `tests/`.
+Everything runs in Docker through Make: `make help` lists the operations, `make lint` and `make test` check a change. [Development](https://psyb0t.github.io/market-range-forecaster/development/) has the layout, the generated modules and the release pipeline.
 
 ## Sponsor
 

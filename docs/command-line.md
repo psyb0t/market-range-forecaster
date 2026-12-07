@@ -1,0 +1,71 @@
+---
+title: "Command line"
+description: "Every market-range-forecaster command and option: predict, check and train, the model directory, the environment variables and the exit codes."
+nav_order: 5
+---
+
+# Command line
+
+The image's entry point is the `market-range-forecaster` command, with three subcommands: `predict`, `check` and `train`. `market-range-forecaster --version` prints the version; `--help` on any subcommand prints its options.
+
+## predict
+
+```bash
+mkdir -p model
+docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  -v "$PWD/model:/model" \
+  -v "$PWD/bars:/data:ro" \
+  psyb0t/market-range-forecaster \
+  predict --m15 m15.csv --h1 h1.csv --d1 d1.csv --clock ny7
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--m15`, `--h1`, `--d1` | the three files, relative to `/data` (the mounted bars directory) |
+| `--clock` | the bars' server clock, see above (default `ny7`) |
+| `--last N` | forecast the last N closed bars instead of only the last one |
+| `--drop-last` | the 15-minute file ends with the bar still forming |
+| `--json` | one JSON object per forecast instead of a text line |
+| `--model-dir` | another model directory, for example one you trained |
+
+## check
+
+```bash
+docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  -v "$PWD/model:/model" \
+  psyb0t/market-range-forecaster \
+  check
+```
+
+It runs the model on its six stored examples and compares the outputs, then builds the inputs of a synthetic market twice (with and without the later bars) and requires identical values, so the inputs look only at the past. It exits non-zero if either fails.
+
+## train
+
+Trains a model on your own bars with the same recipe as the published one. [Training](training.md) has the details.
+
+| Option | Meaning |
+| --- | --- |
+| `--bars` | a directory with one subdirectory per feed, `<market>__<broker>/` holding `m15.csv`, `h1.csv` and `d1.csv` |
+| `--out` | the directory to write the model to |
+| `--clock` | the bars' server clock, one rule for every feed (default `ny7`) |
+
+## The model directory
+
+The image holds the code only. On first use it downloads `model.json`, `io_examples.json` and the ONNX file from [Hugging Face](https://huggingface.co/psyb0t/market-range-forecaster) into `/model`, as plain files, with a `.revision` file naming the model version. Mount a directory there and later runs reuse the files and need no network. Without the mount, every run downloads again.
+
+- `--user "$(id -u):$(id -g)"` lets the container write into the mounted directory as you.
+- A new release of the code can pin a new model version; the directory then gets the new files on the next run.
+- A directory that holds `model.json` but no `.revision` (a model you trained) is used as it is and never overwritten.
+
+## Environment variables
+
+| Variable | Meaning |
+| --- | --- |
+| `MARKET_RANGE_FORECASTER_MODEL_DIR` | the default model directory (`/model` in the image) |
+| `HF_TOKEN` | a Hugging Face token, sent with the model download when set; not needed for the public model |
+
+## Exit codes
+
+`0` success, `1` `check` failed, `2` the bars or the training input cannot be used, `3` the model could not be downloaded or written. [Troubleshooting](troubleshooting.md) lists every message.

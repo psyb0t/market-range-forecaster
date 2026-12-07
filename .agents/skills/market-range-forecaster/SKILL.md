@@ -95,7 +95,7 @@ How to read it:
 
 - `range4`, `range16`, `range96`: the next hour, 4 hours and day. `time` is the forecast bar's open on New York + 7.
 - `_mean`: the likely range, a middle guess. `_q90`: the limit, which the range stayed under about 90% of the time in testing.
-- Values without `_price` are in ATR (the size of a normal 15-minute bar at that moment); `_price` values are the same distances in price.
+- Values without `_price` are in units of the 15-minute ATR(14); `_price` values are the same distances in price.
 - A range is high minus low in no direction: a 4-hour range of 20 pips can be 12 up and 8 down. A move from the entry in one direction is at most the whole range.
 
 ## The clock (required)

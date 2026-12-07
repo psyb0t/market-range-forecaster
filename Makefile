@@ -20,7 +20,8 @@ DEV_RUN_DIND := docker run --rm --init --user $(UID):$(GID) \
 	-v $(CURDIR):$(CURDIR) -w $(CURDIR) \
 	-v $(DOCKER_SOCK):$(DOCKER_SOCK) $(DEV_IMAGE)
 
-.PHONY: help dev-image shell dep format lint lint-fix sec test test-unit test-image test-coverage build run version clean
+.PHONY: help dev-image shell dep format lint lint-fix sec test test-unit test-image test-coverage build run version clean \
+	docs-lock docs-build
 
 help: ## List supported operations
 	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z0-9_.-]+:.*## / {printf "%-22s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -68,9 +69,21 @@ test-image: build dev-image ## Run the built image: check, and predict on synthe
 run: build ## Show the image's command-line help
 	docker run --rm --init $(PROD_IMAGE):latest --help
 
+PAGES_NODE_IMAGE := node:24.21.0-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20
+DOCS_RUN := docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+	--user "$$(id -u):$$(id -g)" -e HOME=/tmp -e COREPACK_HOME=/work/website/.corepack \
+	-v "$(CURDIR):/work:ro" -v "$(CURDIR)/website:/work/website" -w /work/website
+
+docs-lock: ## Refresh website/pnpm-lock.yaml (keeps the minimumReleaseAge gate)
+	$(DOCS_RUN) $(PAGES_NODE_IMAGE) corepack pnpm install --lockfile-only --ignore-scripts --store-dir .pnpm-store
+
+docs-build: ## Build the documentation site into website/build
+	$(DOCS_RUN) $(PAGES_NODE_IMAGE) corepack pnpm install --frozen-lockfile --ignore-scripts --store-dir .pnpm-store
+	$(DOCS_RUN) --network none $(PAGES_NODE_IMAGE) corepack pnpm run build
+
 version: ## Print the canonical version
 	@echo $(TAG)
 
 clean: ## Remove only project-owned build artifacts
-	rm -rf model coverage-percent.txt sec.sarif .pytest_cache .ruff_cache
+	rm -rf model coverage-percent.txt sec.sarif .pytest_cache .ruff_cache website/build website/.docusaurus
 	docker image rm $(DEV_IMAGE) 2>/dev/null || true

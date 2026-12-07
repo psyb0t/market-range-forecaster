@@ -29,9 +29,11 @@ jobs:
     if: "always() && ((github.ref_name == github.event.repository.default_branch && needs.code.result == 'success') || (startsWith(github.ref, 'refs/tags/') && needs.wait.result == 'success'))"
     permissions:
       contents: write
+      actions: read # a tag build reads the coverage artifact of the default-branch run it promotes
     uses: psyb0t/reusable-github-workflows/.github/workflows/create-badges.yml@master
     with:
       coverage: true
+      coverage_run_id: ${{ needs.wait.outputs.run_id }}
 
   # The called workflow builds only on the default branch, so other branches stop after the code job. The
   # image bakes in the model from Hugging Face at the Dockerfile's MODEL_REVISION, so the model repository

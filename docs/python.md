@@ -1,0 +1,96 @@
+---
+title: "Python"
+description: "Install the package with pip, download the model, load and check bars, forecast in your own Python code, compute the inputs yourself, or run the ONNX file directly."
+nav_order: 6
+---
+
+# Python
+
+The code in the image is a Python package. Install it from GitHub to forecast inside your own program; it downloads the model from Hugging Face the same way the image does.
+
+## Install
+
+Python 3.12 or newer:
+
+```bash
+pip install git+https://github.com/psyb0t/market-range-forecaster
+```
+
+This also installs the training dependencies (LightGBM, scikit-learn, onnx, onnxmltools). LightGBM needs the OpenMP runtime: on Debian or Ubuntu, `apt-get install libgomp1`.
+
+## Forecast
+
+```python
+from market_range_forecaster.bars import check_bars, load_bars
+from market_range_forecaster.forecast import Model, forecast
+from market_range_forecaster.hub import download_model
+
+model = Model(download_model("model"))  # plain files in ./model, downloaded once
+
+m15, h1, d1 = (load_bars(f, clock="ny7") for f in ("m15.csv", "h1.csv", "d1.csv"))
+check_bars(m15, h1, d1)
+row = forecast(model, m15, h1, d1, last=1).iloc[-1]
+print("next 4 hours: likely", row["range16_mean_price"], "limit", row["range16_q90_price"])
+```
+
+## API
+
+### `market_range_forecaster.hub`
+
+`download_model(directory, repo="psyb0t/market-range-forecaster", revision=MODEL_REVISION) -> Path`
+
+Makes sure `directory` holds `model.json`, `io_examples.json` and the ONNX file at `revision`, downloading them over HTTPS from huggingface.co as plain files if they are missing or from another revision, and returns the directory. `MODEL_REVISION` is the Hugging Face commit this version of the code was released with. It sends `$HF_TOKEN` when set. Raises `DownloadError` when the download fails or the directory cannot be written; it checks that it can write before downloading anything.
+
+### `market_range_forecaster.bars`
+
+`load_bars(path, clock="ny7", drop_last=False) -> DataFrame`
+
+Reads one CSV file (`time,open,high,low,close,tick_volume`), sorts it, drops repeated times and moves the times from `clock` to New York + 7 (see [the clock](input-files.md#the-clock)). `drop_last=True` drops the final row, for a file that ends with the bar still forming. Raises `BarsError` on a missing column, non-integer times or an unknown clock.
+
+`check_bars(m15, h1, d1) -> None`
+
+Raises `BarsError` unless the three frames are long enough, spaced as 15-minute, hourly and daily bars, carry tick volume, and end together. The messages are listed in [Troubleshooting](troubleshooting.md).
+
+`untested_windows(time) -> list[str]`
+
+The windows (`"day"`, `"4h"`, `"1h"`) of a forecast made at bar open `time` that run into the weekend.
+
+### `market_range_forecaster.forecast`
+
+`Model(model_dir)`
+
+Loads `model.json` and the ONNX file from a model directory: one from `download_model` or one you trained. Raises `ValueError` when the model reads other inputs than this version of the code computes. `Model.run(x)` takes an array of inputs `[n, 28]` in `FEATURES` order and returns the six ranges in ATR, `[n, 6]`.
+
+`forecast(model, m15, h1, d1, last=1) -> DataFrame`
+
+Forecasts for the last `last` closed 15-minute bars. One row per bar with the columns of [`predict --json`](forecasts.md#what-you-get-back): `time`, the six ranges in ATR, `atr`, the six in price, and `untested` (the weekend windows, comma separated). Raises `MissingInputsError` when the newest bar lacks an input.
+
+### `market_range_forecaster.features`
+
+`build_from_frames(m15, h1, d1) -> DataFrame`
+
+The model inputs: one row per 15-minute bar with `server_time`, the 28 inputs named in `FEATURES` and `_atr14`, the 15-minute ATR(14) the ranges are measured in. Give it more than `WARMUP_M15` 15-minute bars and `WARMUP_H1` and `WARMUP_D1` bars of history before the rows you use. [Model inputs](inputs.md) describes each input.
+
+## Run the ONNX file directly
+
+To use the model without the forecast helper, or to check a port to another language against it:
+
+```python
+import numpy as np
+import onnxruntime as ort
+
+from market_range_forecaster.bars import load_bars
+from market_range_forecaster.features import FEATURES, build_from_frames
+
+m15, h1, d1 = (load_bars(f) for f in ("m15.csv", "h1.csv", "d1.csv"))
+last = build_from_frames(m15, h1, d1).iloc[[-1]]
+session = ort.InferenceSession("model/market-range-forecaster.onnx")
+ranges = session.run(["range_atr"], {"features": last[FEATURES].to_numpy(np.float32)})[0][0]
+print("next 4 hours in price: likely", ranges[2] * last["_atr14"].iloc[0], "limit", ranges[3] * last["_atr14"].iloc[0])
+```
+
+The file takes `features`, float32 `[n, 28]`, and returns `range_atr`, float32 `[n, 6]`: hour likely, hour limit, 4-hour likely, 4-hour limit, day likely, day limit, in ATR. A port to another language has to compute the same inputs; [`features.py`](https://github.com/psyb0t/market-range-forecaster/blob/main/src/market_range_forecaster/features.py) and [`clock.py`](https://github.com/psyb0t/market-range-forecaster/blob/main/src/market_range_forecaster/clock.py) are the reference.
+
+## Train
+
+`market_range_forecaster.train.train(bars, out, clock="ny7") -> dict` trains on a directory of feeds and writes a model directory; it returns the last-12-months scores. See [Training](training.md).
