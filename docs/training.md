@@ -20,6 +20,8 @@ docker run --rm \
   train --bars bars --out model --clock ny7
 ```
 
+`--clock` is the clock of your bar files, your broker's server clock, not the model's: the tool moves the times to New York + 7, the clock the model was trained on, and `ny7` means they are already on it. [The clock](input-files.md#the-clock) has a table to find yours.
+
 `--user` lets it write into `my-model/` as you; without it the run stops at the start with `cannot write ...`.
 
 ## The bars directory

@@ -1,6 +1,6 @@
 [project]
 name = "market-range-forecaster"
-version = "0.1.4"
+version = "0.1.5"
 description = "Forecasts how far a market moves in the next hour, 4 hours and day from 15-minute bars."
 readme = "README.md"
 license = "WTFPL"

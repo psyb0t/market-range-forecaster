@@ -27,6 +27,7 @@ from market_range_forecaster.hub import download_model
 
 model = Model(download_model("model"))  # plain files in ./model, downloaded once
 
+# clock: your server's clock, see the clock table in Input files
 m15, h1, d1 = (load_bars(f, clock="ny7") for f in ("m15.csv", "h1.csv", "d1.csv"))
 check_bars(m15, h1, d1)
 row = forecast(model, m15, h1, d1, last=1).iloc[-1]
@@ -73,7 +74,7 @@ The model inputs: one row per 15-minute bar with `server_time`, the 28 inputs na
 
 ## Run the ONNX file directly
 
-To use the model without the forecast helper, or to check a port to another language against it:
+To use the model without the forecast helper, or to check a port to another language against it. The inputs are computed on bar times on New York + 7, the clock the model was trained on, so pass your server's clock to `load_bars` (see [the clock](input-files.md#the-clock)). A wrong clock gives wrong forecasts with no error.
 
 ```python
 import numpy as np
@@ -82,14 +83,15 @@ import onnxruntime as ort
 from market_range_forecaster.bars import load_bars
 from market_range_forecaster.features import FEATURES, build_from_frames
 
-m15, h1, d1 = (load_bars(f) for f in ("m15.csv", "h1.csv", "d1.csv"))
+# clock: your server's clock; files must end with a closed bar (or pass drop_last=True)
+m15, h1, d1 = (load_bars(f, clock="ny7") for f in ("m15.csv", "h1.csv", "d1.csv"))
 last = build_from_frames(m15, h1, d1).iloc[[-1]]
 session = ort.InferenceSession("model/market-range-forecaster.onnx")
 ranges = session.run(["range_atr"], {"features": last[FEATURES].to_numpy(np.float32)})[0][0]
 print("next 4 hours in price: likely", ranges[2] * last["_atr14"].iloc[0], "limit", ranges[3] * last["_atr14"].iloc[0])
 ```
 
-The file takes `features`, float32 `[n, 28]`, and returns `range_atr`, float32 `[n, 6]`: hour likely, hour limit, 4-hour likely, 4-hour limit, day likely, day limit, in ATR. A port to another language has to compute the same inputs; [`features.py`](https://github.com/psyb0t/market-range-forecaster/blob/main/src/market_range_forecaster/features.py) and [`clock.py`](https://github.com/psyb0t/market-range-forecaster/blob/main/src/market_range_forecaster/clock.py) are the reference.
+The file takes `features`, float32 `[n, 28]`, and returns `range_atr`, float32 `[n, 6]`: hour likely, hour limit, 4-hour likely, 4-hour limit, day likely, day limit, in ATR. A port to another language has to convert the server's bar times to New York + 7 first, cut the daily bars on that clock, and compute the same inputs; [`features.py`](https://github.com/psyb0t/market-range-forecaster/blob/main/src/market_range_forecaster/features.py) and [`clock.py`](https://github.com/psyb0t/market-range-forecaster/blob/main/src/market_range_forecaster/clock.py) are the reference.
 
 ## Train
 

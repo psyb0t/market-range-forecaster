@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.5 (2026-12-07)
+
+- Documentation: running the ONNX file directly or porting the inputs to another language now says that bar times must be converted to New York + 7, the clock the model was trained on, and the daily bars cut on it; a wrong clock gives wrong forecasts with no error. The Python examples pass the clock to `load_bars` and link to the clock table.
+- Documentation: the `predict` and `train` examples say that `--clock` is the clock of your bar files, not the model's, and link to the clock table.
+
 ## v0.1.4 (2026-12-07)
 
 - The weekend note follows when the market trades on a normal Friday, learned from your bars, so markets that close early on Friday get their last windows marked; a window ending exactly at the close is now marked too.

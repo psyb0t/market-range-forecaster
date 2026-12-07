@@ -35,6 +35,8 @@ docker run --rm \
   predict --m15 m15.csv --h1 h1.csv --d1 d1.csv --clock ny7
 ```
 
+`--clock` is the clock of your bar files, your broker's server clock, not the model's: the tool moves the times to New York + 7, the clock the model was trained on, and `ny7` means they are already on it. [The clock](https://psyb0t.github.io/market-range-forecaster/input-files/#the-clock) has a table to find yours.
+
 The first run downloads the model (about 9 MB) into `model/` as plain files; later runs use them and need no network. `--user` lets the container write there as you. Without the `model` mount it downloads again on every run.
 
 It prints one line per forecast:

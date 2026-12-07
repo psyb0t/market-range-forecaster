@@ -8,6 +8,8 @@ nav_order: 9
 
 [`features.py`](https://github.com/psyb0t/market-range-forecaster/blob/main/src/market_range_forecaster/features.py) turns the three bar files into 28 numbers per 15-minute bar. The model reads them in this order (also listed in `model.json` and in the ONNX file's metadata). None of them is a price or a date, so one model serves every market. Every input uses only bars that had closed by then.
 
+The inputs are computed on bar times on New York + 7, the clock the model was trained on. A port has to convert the server's bar times to that clock first and cut the daily bars on it, or the time of day, the day's range and the daily inputs come out wrong with no error. [The clock](input-files.md#the-clock) has a table to find the server's clock.
+
 ## Terms
 
 - **True range:** how far price moved in one bar, counting a jump from the previous bar's close: the largest of high minus low, high minus previous close, and previous close minus low.
