@@ -1,6 +1,6 @@
 {
   "name": "market-range-forecaster",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Forecasts how far a market moves in the next hour, 4 hours and day from 15-minute bars: a likely range and a 90% limit, from a CLI-only Docker image.",
   "author": { "name": "psyb0t", "url": "https://github.com/psyb0t" },
   "homepage": "https://github.com/psyb0t/market-range-forecaster",

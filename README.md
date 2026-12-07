@@ -165,6 +165,12 @@ make test-image      # build, then run check and predict in the image
 
 Layout: `src/market_range_forecaster/` (the package; the model's input, label and training code is generated from the code the published model was trained with), `tests/`.
 
+## Sponsor
+
+[Sponsor on GitHub](https://github.com/sponsors/psyb0t)
+
+<a href="https://www.buymeacoffee.com/psyb0t"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-blue.png" alt="Buy Me a Coffee" height="60" width="217"></a>
+
 ## License
 
 WTFPL, see [LICENSE](LICENSE). Changes: [CHANGELOG.md](CHANGELOG.md).
