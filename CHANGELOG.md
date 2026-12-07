@@ -1,0 +1,5 @@
+# Changelog
+
+## v0.1.0 (2026-12-07)
+
+- First version: a CLI-only Docker image that forecasts the range of the next hour, 4 hours and day from 15-minute bars (`predict`), checks the installed model and its inputs (`check`), and trains a model on your own bars (`train`). The image holds the code only and downloads the model from Hugging Face as plain files into a mounted directory on first use. The package also installs with pip from GitHub for use in Python code. An agent skill (`.agents/skills/market-range-forecaster`) teaches Claude Code, Codex and OpenClaw to use it.

@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+.venv/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage-percent.txt
+sec.sarif
+# Local model files for MODEL_SOURCE=local builds (make model-local)
+/model/
+*.local.json
+.telemetry/
+CLAUDE.local.md
+CODEX.local.md
+git-update.sh
+git-update.sh.debot
