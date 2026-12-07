@@ -20,7 +20,7 @@ docker run --rm \
   train --bars bars --out model --clock ny7
 ```
 
-`--user` lets it write into `my-model/` as you; without it the run stops with `cannot write ...`.
+`--user` lets it write into `my-model/` as you; without it the run stops at the start with `cannot write ...`.
 
 ## The bars directory
 
@@ -38,20 +38,20 @@ my-bars/
     └── d1.csv
 ```
 
-- The part before `__` names the market. The [HAR-D benchmark](how-it-works.md#how-well-it-does) is fitted per market, across brokers.
+- The part before `__` names the market. The HAR-D benchmark ([model card](https://huggingface.co/psyb0t/market-range-forecaster)) is fitted per market, across brokers.
 - `--clock` applies one rule to every feed. Convert feeds whose clocks differ, or changed over the years, to one clock first.
 - Clean the bars first: one wrong price spike or a stretch of missing or misplaced bars teaches the model the wrong thing.
 
-How much: every feed needs 1,000 daily bars before its first training row (the daily inputs settle on them), then more than a year of 15-minute bars, because the last 12 months are kept aside for scoring. The published model trained on 14 feeds, most of them 10 years or more.
+How much: every feed needs 1,000 daily bars before its first training row (the daily inputs settle on them; unlike the published run, which had years of daily bars before its first row, `train` drops earlier rows), then more than a year of 15-minute bars, because the last 12 months are held out for scoring. The published model trained on 14 feeds from three brokers, from 2011 at the earliest.
 
 ## What it does
 
 1. Builds the 28 inputs ([Model inputs](inputs.md)) and the answers: the range of the next 4, 16 and 96 bars, in ATR. A window that crosses a weekend or a gap of more than 4 hours is dropped.
-2. Keeps the last 12 months aside.
-3. Trains the six fits of the published recipe on every 4th bar before that (the starting bar moves by one each day so every quarter of the hour is covered). For each fit, the last 10% of those rows by time, after a 3-day gap, are held aside, and training stops 100 trees after the best score on them.
+2. Holds out the last 12 months.
+3. Trains the six fits of the published recipe on every 4th bar before that (the starting bar moves by one each day so every quarter of the hour is covered). For each fit, the last 10% of those rows by time, after a 3-day gap, are held aside and not used to fit: the trees are fitted on the rows before them, and training stops 100 trees after the best score on the held-aside rows.
 4. Shifts each limit so it covers 90% of the held-aside rows.
 5. Scores the last 12 months once against HAR-D fitted on every training bar.
-6. Writes the ONNX file, checks it against LightGBM, and writes `model.json` and the trees as plain-text LightGBM files.
+6. Writes the ONNX file, checks it against LightGBM, and writes `model.json`, six stored examples and the trees as plain-text LightGBM files.
 
 [How it works](how-it-works.md) explains the recipe.
 
@@ -60,8 +60,8 @@ How much: every feed needs 1,000 daily bars before its first training row (the d
 A run on two feeds:
 
 ```
-EURUSD__feedA: 87000 rows
-US500__feedB: 86816 rows
+EURUSD__brokerA: 87000 rows
+US500__brokerB: 86816 rows
 range4_mean: 28311 training rows, 3161 held-aside rows, best tree 617, held-aside loss 0.3092 -> 0.2992
 range4_q90: 28311 training rows, 3161 held-aside rows, best tree 129, held-aside loss 0.0953 -> 0.0741
 range16_mean: 27431 training rows, 3063 held-aside rows, best tree 389, held-aside loss 0.3084 -> 0.3001
@@ -75,7 +75,7 @@ ONNX against LightGBM on 64 rows: largest relative difference 1.5e-06
 wrote model
 ```
 
-The last-12-months lines are the honest test of your model: "error 2.8% below HAR-D" means its typical miss was 2.8% smaller than the benchmark's, and "limit held" should be near 90%. A negative number means HAR-D did better on that window, as for the day forecast in this small two-feed run.
+The last-12-months lines test your model on data it never trained on (until you change something because of them): "error 2.8% below HAR-D" means its typical miss was 2.8% smaller than the benchmark's, and "limit held" should be near 90%. A negative number means HAR-D did better on that window, as for the day forecast in this small two-feed run.
 
 ## What it writes
 
@@ -83,6 +83,7 @@ The last-12-months lines are the honest test of your model: "error 2.8% below HA
 | --- | --- |
 | `market-range-forecaster.onnx` | the model, calibration included |
 | `model.json` | input order, outputs, calibration shifts, where the last 12 months start |
+| `io_examples.json` | six held-out bars with their inputs and outputs, for `check` |
 | `lightgbm/*.txt` | the six sets of trees as plain-text LightGBM models with named inputs |
 
 ## Use the trained model
@@ -95,4 +96,4 @@ docker run --rm \
   predict --m15 bars/m15.csv --h1 bars/h1.csv --d1 bars/d1.csv --model-dir model
 ```
 
-A model directory without a `.revision` file is used as it is; the forecaster never downloads into it. `check` needs an `io_examples.json` next to the model, which `train` does not write.
+A model directory without a `.revision` file is used as it is; the forecaster never downloads into it. `check --model-dir model` checks it against its own stored examples.

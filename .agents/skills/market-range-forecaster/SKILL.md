@@ -26,7 +26,7 @@ The image holds the code only; on first use it downloads the model from Hugging 
 ## When to use
 
 - How far is price likely to move in the next hour, 4 hours or day, and what range is very unlikely to be exceeded.
-- Placing a stop or target, or sizing a position, by the coming volatility instead of a fixed ATR multiple.
+- Placing a stop or target by the coming volatility, or sizing a position smaller when the expected range is bigger, instead of using a fixed ATR multiple.
 - Comparing quiet and busy periods ahead (night vs the London and New York sessions).
 - Retraining the same recipe on other markets or brokers (`train`).
 
@@ -34,8 +34,8 @@ The image holds the code only; on first use it downloads the model from Hugging 
 
 - Predicting direction (up or down). The model gives a range only.
 - Timeframes other than 15-minute bars, or windows other than 4, 16 and 96 bars.
-- Forecasts whose window runs into the weekend: the output marks them in `untested`; they were never trained or scored.
-- Trading decisions on their own: the model has no entry signal and was never tested with costs.
+- Forecasts whose window runs into the weekend (marked in `untested`) or across a holiday or other gap of more than 4 hours (not marked): such windows were never trained or scored.
+- Trading decisions on their own: the model has no entry signal; stops and targets at its distances, with no entry signal, averaged about zero before costs.
 
 ## Inputs
 
@@ -49,8 +49,8 @@ Closed bars only; if the 15-minute file ends with the bar still forming, add `--
 
 ```csv
 time,open,high,low,close,tick_volume
-1577847600,1.36224,1.36249,1.36098,1.36123,255
-1577848500,1.36123,1.36163,1.36075,1.36116,405
+1577804400,1.36016,1.36078,1.35992,1.36054,214
+1577805300,1.36054,1.36066,1.35949,1.35962,223
 ```
 
 A complete synthetic set to test with is in the repository's [`examples/bars/`](https://github.com/psyb0t/market-range-forecaster/tree/main/examples/bars).
@@ -73,27 +73,27 @@ One JSON object per forecast bar (`--last N` for the last N bars, default 1):
 
 ```json
 {
-  "time": 1796427900,
-  "range4_mean": 0.955,
-  "range4_q90": 1.5979,
-  "range16_mean": 2.7464,
-  "range16_q90": 4.7894,
-  "range96_mean": 12.7803,
-  "range96_q90": 20.2219,
-  "atr": 0.0004590859,
-  "range4_mean_price": 0.00043844698,
-  "range4_q90_price": 0.00073356391,
-  "range16_mean_price": 0.0012608154,
-  "range16_q90_price": 0.0021987664,
-  "range96_mean_price": 0.0058672543,
-  "range96_q90_price": 0.0092836063,
-  "untested": ["day", "4h", "1h"]
+  "time": 1796229000,
+  "range4_mean": 2.6769,
+  "range4_q90": 4.2917,
+  "range16_mean": 4.0685,
+  "range16_q90": 6.3525,
+  "range96_mean": 8.5017,
+  "range96_q90": 14.0952,
+  "atr": 0.00075510568,
+  "range4_mean_price": 0.0020213312,
+  "range4_q90_price": 0.0032406924,
+  "range16_mean_price": 0.0030721608,
+  "range16_q90_price": 0.0047967757,
+  "range96_mean_price": 0.0064196931,
+  "range96_q90_price": 0.010643329,
+  "untested": []
 }
 ```
 
 How to read it:
 
-- `range4`, `range16`, `range96`: the next hour, 4 hours and day. `time` is the forecast bar's open on New York + 7.
+- `range4`, `range16`, `range96`: the next hour, 4 hours and day. `time` is the forecast bar's open on New York + 7; the windows start when that bar closes. `untested` lists windows that run into the weekend, judged from when the market trades on a normal Friday in the bars; holidays and other closures are not marked.
 - `_mean`: the likely range, a middle guess. `_q90`: the limit, which the range stayed under about 90% of the time in testing.
 - Values without `_price` are in units of the 15-minute ATR(14); `_price` values are the same distances in price.
 - A range is high minus low in no direction: a 4-hour range of 20 pips can be 12 up and 8 down. A move from the entry in one direction is at most the whole range.
@@ -107,9 +107,10 @@ How to read it:
 | UTC+2 | UTC+3 | UTC+3 | `ny7` |
 | UTC+2 | UTC+2 | UTC+3 | `eu_dst` |
 | UTC+2 | UTC+2 | UTC+2 | `utc+2` |
+| UTC+3 | UTC+3 | UTC+3 | `utc+3` |
 | UTC | UTC | UTC | `utc` |
 
-Any fixed offset is `utc+N` with whole hours. If the clock is unknown, ask the user rather than guessing.
+Any fixed offset is `utc+N` or `utc-N` with whole hours. If the clock is unknown, ask the user rather than guessing.
 
 ## Check the install
 
@@ -130,8 +131,8 @@ docker run --rm --user "$(id -u):$(id -g)" \
   train --bars bars --out model --clock ny7
 ```
 
-`my-bars/` holds one directory per feed, named `<market>__<broker>`, each with `m15.csv`, `h1.csv` and `d1.csv`. Forecast with it by mounting the model and passing `--model-dir model` to `predict` (see [references/setup.md](references/setup.md#train-your-own)).
+Training needs far more history than `predict`: per feed, 1,000 daily bars before the first training row and then more than a year of 15-minute bars. `my-bars/` holds one directory per feed, named `<market>__<broker>`, each with `m15.csv`, `h1.csv` and `d1.csv`. Forecast with it by mounting the model and passing `--model-dir model` to `predict` (see [references/setup.md](references/setup.md#train-your-own)).
 
 ## Exit codes
 
-`0` success, `1` `check` failed, `2` the bars or the training input are unusable, `3` the model could not be downloaded or written (the message on stderr says why).
+`0` success, `1` `check` failed, `2` the bars, the training input or the output directory cannot be used, `3` the model could not be downloaded or written. The message on stderr says why; [references/setup.md](references/setup.md#error-messages) lists them.

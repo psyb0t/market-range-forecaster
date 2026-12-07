@@ -37,7 +37,7 @@ nav_order: 9
 | 12 | `ema50_dist` | Distance of the close from its EMA(50), in ATR, ignoring direction. | How stretched price is from its recent average. |
 | 13 | `er16` | Efficiency ratio over the last 16 bars. | Straight runs and choppy ranges behave differently next. |
 | 14 | `er96` | Efficiency ratio over the last 96 bars (one day). | The same over a full day. |
-| 15 | `tod_sin` | Time of day of the bar on the broker's server clock, as the sine of its position on a 24-hour circle. | Volatility follows the clock: market opens and data releases are at fixed times. Sine and cosine together place the time on a circle, so 23:45 sits next to 00:00. |
+| 15 | `tod_sin` | Time of day of the bar on the New York + 7 clock, as the sine of its position on a 24-hour circle. | Volatility follows the clock: market opens and data releases are at fixed times. Sine and cosine together place the time on a circle, so 23:45 sits next to 00:00. |
 | 16 | `tod_cos` | The same, as the cosine. | See tod_sin. |
 | 17 | `weekday` | Day of the week, Monday 0 to Friday 4. | Some days are busier than others. |
 | 18 | `bars_since_break` | Bars since a gap of more than 2 hours, such as the daily pause or the weekend, counted up to 500. | The first bars after a break behave differently. |
@@ -45,7 +45,7 @@ nav_order: 9
 | 20 | `h1_atr14_50` | ATR(14) divided by ATR(50) on the last closed H1 bar. | The same regime question on hourly bars. |
 | 21 | `d1_atr14_50` | ATR(14) divided by ATR(50) on the last closed D1 bar. | The regime over weeks. |
 | 22 | `d1_atr_m15` | Daily ATR(14) divided by the M15 ATR(14). | How big a normal day is compared to a normal 15 minutes right now. |
-| 23 | `day_range` | High minus low of the current server day so far, in daily ATR. | How much of a normal day's range has already been used. |
+| 23 | `day_range` | High minus low of the current day so far (the day on the New York + 7 clock), in daily ATR. | How much of a normal day's range has already been used. |
 | 24 | `prev_day_range` | High minus low of the previous day, in daily ATR. | Whether yesterday was quiet or wild. |
 | 25 | `d1_range5` | Average high-minus-low of the last 5 completed days, in M15 ATR. | The weekly level of volatility, one of the three terms of the HAR model. |
 | 26 | `d1_range22` | Average high-minus-low of the last 22 completed days (about a month), in M15 ATR. | The monthly level of volatility, the slowest HAR term. |

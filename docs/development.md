@@ -1,6 +1,6 @@
 ---
 title: "Development"
-description: "Change and release market-range-forecaster: repository layout, Make targets, tests, generated modules, the model pin, the documentation site and the release pipeline."
+description: "Change and release market-range-forecaster: layout, Make targets, tests, generated modules, the model pin, the docs site and the release pipeline."
 nav_order: 12
 ---
 

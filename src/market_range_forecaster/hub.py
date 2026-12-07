@@ -69,6 +69,11 @@ def download_model(directory: str | Path, repo: str = MODEL_REPO, revision: str 
     directory = Path(directory)
     if is_complete(directory, revision):
         return directory
+    if (directory / "model.json").exists() and not (directory / REVISION_FILE).exists():
+        raise DownloadError(
+            f"{directory} holds a model you trained (model.json without {REVISION_FILE}); "
+            "download the published model into another directory"
+        )
     log.info("downloading the model %s@%s into %s", repo, revision, directory)
     try:
         directory.mkdir(parents=True, exist_ok=True)
@@ -83,7 +88,7 @@ def download_model(directory: str | Path, repo: str = MODEL_REPO, revision: str 
         _write(directory / "io_examples.json", _fetch(repo, revision, "io_examples.json", token))
         _write(directory / "model.json", meta)
         _write(directory / REVISION_FILE, (revision + "\n").encode())
-    except PermissionError as err:
+    except OSError as err:
         raise DownloadError(
             f"cannot write {err.filename}: mount a writable directory for the model "
             '(in Docker, add --user "$(id -u):$(id -g)")'

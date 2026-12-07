@@ -120,3 +120,9 @@ def test_unwritable_directory_fails_before_downloading(served, tmp_path):
     finally:
         target.chmod(0o700)
     assert served == []
+
+
+def test_refuses_to_overwrite_a_trained_model(served, trained):
+    with pytest.raises(hub.DownloadError, match="holds a model you trained"):
+        hub.download_model(trained[0], "o/r", "abc")
+    assert served == []

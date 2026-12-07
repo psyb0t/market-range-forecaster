@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.1.4 (2026-12-07)
+
+- The weekend note follows when the market trades on a normal Friday, learned from your bars, so markets that close early on Friday get their last windows marked; a window ending exactly at the close is now marked too.
+- Clear errors instead of Python tracebacks for a missing or unreadable bar file, a read-only or unwritable model or output directory, a model made with another version of the code, `--last` below 1, and `check` on a model without stored examples.
+- `train` checks that it can write its output directory before training, and writes `io_examples.json` so `check --model-dir` works on your own model. In Python, `download_model` never overwrites a model you trained.
+- The image's `/model` directory is writable by any user, so a run with `--user` and no model mount works (it downloads the model every time).
+- `examples/bars/d1.csv` no longer ends with a day still forming.
+- Documentation: troubleshooting lists every error message of `predict`, `check` and `train`; the forecasts page shows the text output and when the windows start; examples use a mid-week bar; corrections across the pages and the agent skill.
+
 ## v0.1.3 (2026-12-07)
 
 - Added the documentation site at https://psyb0t.github.io/market-range-forecaster/: getting started, input files with a MetaTrader 5 export script, forecasts, command line, Python API, training, how it works, the 28 model inputs, troubleshooting, agent integrations and development.

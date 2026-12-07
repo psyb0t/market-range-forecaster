@@ -1,6 +1,6 @@
 ---
 title: "Python"
-description: "Install the package with pip, download the model, load and check bars, forecast in your own Python code, compute the inputs yourself, or run the ONNX file directly."
+description: "Install the package with pip, download the model, forecast in your own Python code, compute the inputs yourself, or run the ONNX file directly."
 nav_order: 6
 ---
 
@@ -39,31 +39,31 @@ print("next 4 hours: likely", row["range16_mean_price"], "limit", row["range16_q
 
 `download_model(directory, repo="psyb0t/market-range-forecaster", revision=MODEL_REVISION) -> Path`
 
-Makes sure `directory` holds `model.json`, `io_examples.json` and the ONNX file at `revision`, downloading them over HTTPS from huggingface.co as plain files if they are missing or from another revision, and returns the directory. `MODEL_REVISION` is the Hugging Face commit this version of the code was released with. It sends `$HF_TOKEN` when set. Raises `DownloadError` when the download fails or the directory cannot be written; it checks that it can write before downloading anything.
+Makes sure `directory` holds `model.json`, `io_examples.json` and the ONNX file at `revision`, downloading them over HTTPS from huggingface.co as plain files if they are missing or from another revision, and returns the directory. `MODEL_REVISION` is the Hugging Face commit this version of the code was released with. It sends `$HF_TOKEN` when set. Raises `DownloadError` when the download fails, when the directory cannot be written (checked before downloading anything), or when the directory holds a model you trained (`model.json` without `.revision`), which it never overwrites.
 
 ### `market_range_forecaster.bars`
 
 `load_bars(path, clock="ny7", drop_last=False) -> DataFrame`
 
-Reads one CSV file (`time,open,high,low,close,tick_volume`), sorts it, drops repeated times and moves the times from `clock` to New York + 7 (see [the clock](input-files.md#the-clock)). `drop_last=True` drops the final row, for a file that ends with the bar still forming. Raises `BarsError` on a missing column, non-integer times or an unknown clock.
+Reads one CSV file (`time,open,high,low,close,tick_volume`), sorts it, drops repeated times and moves the times from `clock` to New York + 7 (see [the clock](input-files.md#the-clock)). `drop_last=True` drops the final row, for a file that ends with the bar still forming. Raises `BarsError` on a missing or unreadable file, a missing column, times that are not numbers, or an unknown clock.
 
 `check_bars(m15, h1, d1) -> None`
 
 Raises `BarsError` unless the three frames are long enough, spaced as 15-minute, hourly and daily bars, carry tick volume, and end together. The messages are listed in [Troubleshooting](troubleshooting.md).
 
-`untested_windows(time) -> list[str]`
+`friday_session(times) -> list[int] | None` and `untested_windows(t, friday=None) -> list[str]`
 
-The windows (`"day"`, `"4h"`, `"1h"`) of a forecast made at bar open `time` that run into the weekend.
+`friday_session` learns when a market trades on a normal Friday from its bar times (the fullest of the last four Fridays). `untested_windows` gives the windows (`"day"`, `"4h"`, `"1h"`) of a forecast made at bar open `t` that run into the weekend; without `friday` it assumes trading until Friday 24:00.
 
 ### `market_range_forecaster.forecast`
 
 `Model(model_dir)`
 
-Loads `model.json` and the ONNX file from a model directory: one from `download_model` or one you trained. Raises `ValueError` when the model reads other inputs than this version of the code computes. `Model.run(x)` takes an array of inputs `[n, 28]` in `FEATURES` order and returns the six ranges in ATR, `[n, 6]`.
+Loads `model.json` and the ONNX file from a model directory: one from `download_model` or one you trained. Raises `ModelError` when `model.json` is missing or unreadable, or when the model reads other inputs than this version of the code computes. `Model.run(x)` takes an array of inputs `[n, 28]` in `FEATURES` order and returns the six ranges in ATR, `[n, 6]`.
 
 `forecast(model, m15, h1, d1, last=1) -> DataFrame`
 
-Forecasts for the last `last` closed 15-minute bars. One row per bar with the columns of [`predict --json`](forecasts.md#what-you-get-back): `time`, the six ranges in ATR, `atr`, the six in price, and `untested` (the weekend windows, comma separated). Raises `MissingInputsError` when the newest bar lacks an input.
+Forecasts for the last `last` closed 15-minute bars (bars older than the newest that lack an input are skipped). One row per bar with the columns of [`predict --json`](forecasts.md#what-you-get-back): `time`, the six ranges in ATR, `atr`, the six in price, and `untested` (the weekend windows, comma separated). Raises `MissingInputsError` when the newest bar lacks an input.
 
 ### `market_range_forecaster.features`
 

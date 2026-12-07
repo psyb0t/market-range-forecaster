@@ -32,38 +32,18 @@ docker run --rm \
   -v "$PWD/model:/model" \
   -v "$PWD/bars:/data:ro" \
   psyb0t/market-range-forecaster \
-  predict --m15 m15.csv --h1 h1.csv --d1 d1.csv --clock utc+2
+  predict --m15 m15.csv --h1 h1.csv --d1 d1.csv --clock ny7
 ```
 
 The first run downloads the model (about 9 MB) into `model/` as plain files; later runs use them and need no network. `--user` lets the container write there as you. Without the `model` mount it downloads again on every run.
 
-```
-2026-12-04 23:45:00 (New York + 7) range4_mean=0.96 ATR (0.00043845 in price), range4_q90=1.60 ATR (0.00073356 in price), ...
-```
+It prints one line per forecast:
 
-Add `--json` for one JSON object per forecast, for a bot to read:
-
-```json
-{
-  "time": 1796427900,
-  "range4_mean": 0.955,
-  "range4_q90": 1.5979,
-  "range16_mean": 2.7464,
-  "range16_q90": 4.7894,
-  "range96_mean": 12.7803,
-  "range96_q90": 20.2219,
-  "atr": 0.0004590859,
-  "range4_mean_price": 0.00043844698,
-  "range4_q90_price": 0.00073356391,
-  "range16_mean_price": 0.0012608154,
-  "range16_q90_price": 0.0021987664,
-  "range96_mean_price": 0.0058672543,
-  "range96_q90_price": 0.0092836063,
-  "untested": ["day", "4h", "1h"]
-}
+```
+2026-12-02 16:30:00 (New York + 7) range4_mean=2.68 ATR (0.0020213 in price), range4_q90=4.29 ATR (0.0032407 in price), ...
 ```
 
-`range4`, `range16` and `range96` are the next 4, 16 and 96 bars (hour, 4 hours, day); `_mean` is the likely range and `_q90` the limit. The values are in the 15-minute ATR(14) and in price. `untested` lists the windows that run into the weekend, which the model was never trained or scored on.
+`range4`, `range16` and `range96` are the next hour, 4 hours and day; `_mean` is the likely range and `_q90` the limit. `--json` gives one JSON object per forecast for a program to read. [Forecasts](https://psyb0t.github.io/market-range-forecaster/forecasts/) explains every field.
 
 ## Try it on the example bars
 
@@ -81,7 +61,7 @@ docker run --rm \
 
 ## Your own bars
 
-Three CSV files of one market with the columns `time,open,high,low,close,tick_volume`, `time` in Unix seconds on the broker's server clock: more than 3,000 15-minute bars, 1,000 hourly and 1,000 daily. Set `--clock` to your server's clock (`ny7`, `eu_dst`, `utc`, `utc+2`, ...): a wrong clock gives wrong numbers without an error. [Input files](https://psyb0t.github.io/market-range-forecaster/input-files/) has an example of each file, a MetaTrader 5 export script and the clock table.
+Export three CSV files (15-minute, hourly and daily bars) of one market and pass the broker's server clock with `--clock`: a wrong clock gives wrong numbers without an error. [Input files](https://psyb0t.github.io/market-range-forecaster/input-files/) has the format, how much history, a MetaTrader 5 export script and the clock table.
 
 ## Documentation
 
@@ -98,6 +78,7 @@ The full documentation is at **[psyb0t.github.io/market-range-forecaster](https:
 | [How it works](https://psyb0t.github.io/market-range-forecaster/how-it-works/) | the model, the data, the results |
 | [Model inputs](https://psyb0t.github.io/market-range-forecaster/inputs/) | the 28 inputs |
 | [Troubleshooting](https://psyb0t.github.io/market-range-forecaster/troubleshooting/) | every error message |
+| [Agent integrations](https://psyb0t.github.io/market-range-forecaster/agent-integrations/) | the skill for Claude Code, Codex and OpenClaw |
 | [Development](https://psyb0t.github.io/market-range-forecaster/development/) | layout, Make targets, releases |
 
 ## Agent integrations

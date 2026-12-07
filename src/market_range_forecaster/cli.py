@@ -35,11 +35,18 @@ def _ready_model_dir(value: str | None) -> Path:
     return download_model(directory)
 
 
+def _positive(value: str) -> int:
+    n = int(value)
+    if n < 1:
+        raise argparse.ArgumentTypeError(f"must be 1 or more, not {n}")
+    return n
+
+
 def cmd_predict(args: argparse.Namespace) -> int:
     import pandas as pd
 
     from .bars import BarsError, check_bars, load_bars
-    from .forecast import MissingInputsError, Model, forecast
+    from .forecast import MissingInputsError, Model, ModelError, forecast
     from .hub import DownloadError
 
     try:
@@ -48,7 +55,7 @@ def cmd_predict(args: argparse.Namespace) -> int:
         check_bars(m15, h1, d1)
         model = Model(_ready_model_dir(args.model_dir))
         result = forecast(model, m15, h1, d1, args.last)
-    except (BarsError, MissingInputsError) as err:
+    except (BarsError, MissingInputsError, ModelError) as err:
         print(err, file=sys.stderr)
         return EXIT_BAD_INPUT
     except DownloadError as err:
@@ -73,7 +80,7 @@ def cmd_predict(args: argparse.Namespace) -> int:
 
 def cmd_check(args: argparse.Namespace) -> int:
     from .check import LOOKAHEAD_TOLERANCE, TOLERANCE, examples_difference, lookahead_difference
-    from .forecast import Model
+    from .forecast import Model, ModelError
     from .hub import DownloadError
 
     try:
@@ -81,7 +88,14 @@ def cmd_check(args: argparse.Namespace) -> int:
     except DownloadError as err:
         print(err, file=sys.stderr)
         return EXIT_DOWNLOAD
-    diff, rows = examples_difference(model)
+    except ModelError as err:
+        print(err, file=sys.stderr)
+        return EXIT_BAD_INPUT
+    try:
+        diff, rows = examples_difference(model)
+    except FileNotFoundError as err:
+        print(err, file=sys.stderr)
+        return EXIT_BAD_INPUT
     for row in rows:
         print(
             row["symbol"],
@@ -105,8 +119,11 @@ def cmd_train(args: argparse.Namespace) -> int:
     except (BarsError, TrainError) as err:
         print(err, file=sys.stderr)
         return EXIT_BAD_INPUT
-    except PermissionError as err:
-        print(f'cannot write {err.filename}: in Docker, run with --user "$(id -u):$(id -g)"', file=sys.stderr)
+    except OSError as err:
+        print(
+            f'cannot write {err.filename}: in Docker, run with --user "$(id -u):$(id -g)" and a writable mount',
+            file=sys.stderr,
+        )
         return EXIT_BAD_INPUT
     return EXIT_OK
 
@@ -124,7 +141,7 @@ def parser() -> argparse.ArgumentParser:
     pr.add_argument("--m15", required=True, help="15-minute bars: time,open,high,low,close,tick_volume")
     pr.add_argument("--h1", required=True, help="1-hour bars, same columns")
     pr.add_argument("--d1", required=True, help="daily bars, same columns")
-    pr.add_argument("--last", type=int, default=1, help="forecast the last N closed bars (default 1)")
+    pr.add_argument("--last", type=_positive, default=1, help="forecast the last N closed bars (default 1)")
     pr.add_argument("--clock", default="ny7", help=CLOCK_HELP)
     pr.add_argument("--drop-last", action="store_true", help="the 15-minute file ends with the bar still forming")
     pr.add_argument("--json", action="store_true", help="one JSON object per line instead of text")

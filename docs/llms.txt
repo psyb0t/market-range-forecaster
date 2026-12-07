@@ -9,9 +9,9 @@
 - [Command line](https://psyb0t.github.io/market-range-forecaster/command-line/): predict, check, train, options, environment, exit codes
 - [Python](https://psyb0t.github.io/market-range-forecaster/python/): install with pip, the API, running the ONNX file
 - [Training](https://psyb0t.github.io/market-range-forecaster/training/): train on your own bars
-- [How it works](https://psyb0t.github.io/market-range-forecaster/how-it-works/): the model, the data, the results
+- [How it works](https://psyb0t.github.io/market-range-forecaster/how-it-works/): inputs, trees, HAR line, limit, design choice
 - [Model inputs](https://psyb0t.github.io/market-range-forecaster/inputs/): the 28 inputs
 - [Troubleshooting](https://psyb0t.github.io/market-range-forecaster/troubleshooting/): every error message
 - [Agent integrations](https://psyb0t.github.io/market-range-forecaster/agent-integrations/): the skill for Claude Code, Codex and OpenClaw
 - [Development](https://psyb0t.github.io/market-range-forecaster/development/): layout, commands, releases
-- [Model card](https://huggingface.co/psyb0t/market-range-forecaster): results per year, market, broker and hour
+- [Model card](https://huggingface.co/psyb0t/market-range-forecaster): training data, training run, results by year and market, weak spots

@@ -36,6 +36,7 @@ RANGE_FLOOR = 0.05
 EARLY_STOP = 100
 PARITY_ROWS = 64
 PARITY_SEED = 11
+EXAMPLE_ROWS = 6
 TOLERANCE = 1e-4
 PARAMS = dict(
     n_estimators=3000,
@@ -220,6 +221,19 @@ def write(models: dict, df: pd.DataFrame, holdout_from: int, out: Path, clock: s
         "clock": f"bars given on '{clock}', moved to New York + 7",
     }
     (out / "model.json").write_text(json.dumps(meta, indent=2) + "\n")
+    # Stored examples, so `check` can verify this model like the published one.
+    rows = sample.head(EXAMPLE_ROWS)
+    outputs = got[:EXAMPLE_ROWS]
+    examples = [
+        {
+            "symbol": str(r["symbol"]),
+            "server_time": int(r["server_time"]),
+            "features": {f: float(r[f]) for f in FEATURES},
+            "outputs": {"range_atr": [float(v) for v in o]},
+        }
+        for (_, r), o in zip(rows.iterrows(), outputs, strict=True)
+    ]
+    (out / "io_examples.json").write_text(json.dumps(examples, indent=1) + "\n")
     return diff
 
 
@@ -227,6 +241,11 @@ def train(bars: Path, out: Path, clock: str = "ny7") -> dict:
     """Train, score and write a model directory. Returns the last-12-months scores."""
     from .labels import RANGE_HORIZONS
 
+    # Fail before the long run when the output directory cannot be written.
+    out.mkdir(parents=True, exist_ok=True)
+    probe = out / ".write-test"
+    probe.write_bytes(b"")
+    probe.unlink()
     df = load(bars, clock)
     holdout_from = int(df["server_time"].max()) - HOLDOUT_DAYS * 86400
     dev = df[df["server_time"] < holdout_from - PURGE_SECONDS]

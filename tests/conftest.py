@@ -67,27 +67,9 @@ def bars_dir(tmp_path_factory) -> Path:
 
 @pytest.fixture(scope="session")
 def trained(bars_dir, tmp_path_factory) -> tuple[Path, dict]:
-    """A model trained on the synthetic feeds, with an io_examples.json made from its own outputs."""
-    import json
-
-    from market_range_forecaster.features import FEATURES, build_from_frames
-    from market_range_forecaster.forecast import Model
+    """A model trained on the synthetic feeds (train also writes its io_examples.json)."""
     from market_range_forecaster.train import train
 
     out = tmp_path_factory.mktemp("model")
     scores = train(bars_dir, out)
-    feed = bars_dir / "AAA__brokerA"
-    m15, h1, d1 = (pd.read_csv(feed / f"{tf}.csv") for tf in ("m15", "h1", "d1"))
-    rows = build_from_frames(m15, h1, d1).dropna(subset=FEATURES).tail(3)
-    outputs = Model(out).run(rows[FEATURES].to_numpy())
-    examples = [
-        {
-            "symbol": "AAA",
-            "server_time": int(r["server_time"]),
-            "features": {f: float(r[f]) for f in FEATURES},
-            "outputs": {"range_atr": o.tolist()},
-        }
-        for (_, r), o in zip(rows.iterrows(), outputs, strict=True)
-    ]
-    (out / "io_examples.json").write_text(json.dumps(examples))
     return out, scores

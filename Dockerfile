@@ -24,7 +24,7 @@ ENV PATH=/opt/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1
 RUN useradd --system --uid 10001 --no-create-home forecaster \
     && mkdir /model \
-    && chown 10001 /model
+    && chmod 1777 /model
 USER 10001
 WORKDIR /data
 ENTRYPOINT ["market-range-forecaster"]

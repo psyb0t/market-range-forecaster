@@ -23,8 +23,8 @@ docker run --rm \
 | Option | Meaning |
 | --- | --- |
 | `--m15`, `--h1`, `--d1` | the three files, relative to `/data` (the mounted bars directory) |
-| `--clock` | the bars' server clock, see above (default `ny7`) |
-| `--last N` | forecast the last N closed bars instead of only the last one |
+| `--clock` | the bars' server clock, see [the clock](input-files.md#the-clock) (default `ny7`) |
+| `--last N` | forecast the last N closed bars instead of only the last one (N is 1 or more; bars older than the newest that lack an input are skipped, so fewer rows can come back) |
 | `--drop-last` | the 15-minute file ends with the bar still forming |
 | `--json` | one JSON object per forecast instead of a text line |
 | `--model-dir` | another model directory, for example one you trained |
@@ -40,6 +40,10 @@ docker run --rm \
 ```
 
 It runs the model on its six stored examples and compares the outputs, then builds the inputs of a synthetic market twice (with and without the later bars) and requires identical values, so the inputs look only at the past. It exits non-zero if either fails.
+
+| Option | Meaning |
+| --- | --- |
+| `--model-dir` | another model directory, for example one you trained (it has to hold `io_examples.json`) |
 
 ## train
 
@@ -68,4 +72,4 @@ The image holds the code only. On first use it downloads `model.json`, `io_examp
 
 ## Exit codes
 
-`0` success, `1` `check` failed, `2` the bars or the training input cannot be used, `3` the model could not be downloaded or written. [Troubleshooting](troubleshooting.md) lists every message.
+`0` success, `1` `check` failed, `2` the bars, the model directory, the training input or the output directory cannot be used, `3` the model could not be downloaded or written. [Troubleshooting](troubleshooting.md) lists every message.

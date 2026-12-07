@@ -22,7 +22,12 @@ class BarsError(ValueError):
 
 def load_bars(path: str, clock: str = "ny7", drop_last: bool = False) -> pd.DataFrame:
     """Bars from a CSV, sorted, without repeated times, moved to New York + 7."""
-    bars = pd.read_csv(path)
+    try:
+        bars = pd.read_csv(path)
+    except FileNotFoundError as err:
+        raise BarsError(f"{path}: no such file") from err
+    except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeDecodeError) as err:
+        raise BarsError(f"{path}: not a readable CSV file ({err})") from err
     missing = set(COLUMNS) - set(bars.columns)
     if missing:
         raise BarsError(f"{path}: missing columns {sorted(missing)}")
@@ -69,11 +74,36 @@ def check_bars(m15: pd.DataFrame, h1: pd.DataFrame, d1: pd.DataFrame) -> None:
             )
 
 
-def untested_windows(t: int) -> list[str]:
+WINDOWS = (("day", 96), ("4h", 16), ("1h", 4))
+# Fridays looked at to learn when a market trades on a Friday; the fullest one is used, so a short holiday
+# Friday or the Friday still in progress does not count.
+FRIDAYS_LOOKED_AT = 4
+
+
+def friday_session(times: np.ndarray) -> list[int] | None:
+    """Minutes of the day (New York + 7) of the 15-minute bars of the fullest of the last few Fridays in the
+    history: when this market trades on a Friday. None when the history has no Friday."""
+    when = pd.to_datetime(np.asarray(times), unit="s")
+    fridays = when[when.day_of_week == FRIDAY]
+    if fridays.empty:
+        return None
+    days = fridays.normalize()
+    recent = sorted(set(days))[-FRIDAYS_LOOKED_AT:]
+    fullest = max(recent, key=lambda d: int((days == d).sum()))
+    bars = fridays[days == fullest]
+    return sorted(int(b.hour * 60 + b.minute) for b in bars)
+
+
+def untested_windows(t: int, friday: list[int] | None = None) -> list[str]:
     """Windows of a forecast made at bar open time t that run into the weekend; such windows were never trained
-    on or scored."""
+    on or scored. A window of n bars starts with the next bar. With `friday` (from friday_session), a window runs
+    into the weekend when fewer than n bars are left on a normal Friday after t; without it, every market is
+    assumed to trade until Friday 24:00."""
     when = pd.to_datetime(t, unit="s")
     if when.day_of_week != FRIDAY:
         return []
     minute = when.hour * 60 + when.minute
-    return [name for name, bars in (("day", 96), ("4h", 16), ("1h", 4)) if minute + 15 * bars > 24 * 60]
+    if friday:
+        left = sum(1 for m in friday if m > minute)
+        return [name for name, bars in WINDOWS if bars > left]
+    return [name for name, bars in WINDOWS if minute + 15 * bars >= 24 * 60]

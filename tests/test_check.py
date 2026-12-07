@@ -9,4 +9,4 @@ def test_inputs_look_only_at_the_past():
 def test_trained_model_reproduces_its_examples(trained):
     diff, rows = examples_difference(Model(trained[0]))
     assert diff < 1e-5
-    assert len(rows) == 3 and len(rows[0]["range_atr"]) == 6
+    assert len(rows) == 6 and len(rows[0]["range_atr"]) == 6

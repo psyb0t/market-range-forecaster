@@ -1,12 +1,12 @@
 ---
 title: "Home"
-description: "market-range-forecaster forecasts how far a market will move in the next hour, 4 hours and day from 15-minute bars: a likely range and a 90% limit, from a Docker image."
+description: "market-range-forecaster forecasts how far a market moves in the next hour, 4 hours and day from 15-minute bars: a likely range and a 90% limit."
 nav_order: 1
 ---
 
 # market-range-forecaster
 
-market-range-forecaster forecasts how far a market will move over the next hour, the next 4 hours and the next day, from 15-minute price bars. For each window it gives a likely range (high minus low) and a limit the range stays under 9 times out of 10, in price and in ATR. It does not say which direction.
+market-range-forecaster forecasts how far a market will move over the next hour, the next 4 hours and the next day, from 15-minute price bars. For each window it gives a likely range (high minus low) and a limit set so the range stays under it 9 times out of 10, in price and in ATR. It does not say which direction.
 
 It ships as a command-line Docker image. The model, an ONNX file, is published on [Hugging Face](https://huggingface.co/psyb0t/market-range-forecaster) with how it was built and tested and how it scored; the image downloads it on first use.
 
@@ -28,7 +28,8 @@ docker run --rm \
 | see every command and option | [Command line](command-line.md) |
 | use it from Python | [Python](python.md) |
 | train a model on your own bars | [Training](training.md) |
-| know how the model works and how well | [How it works](how-it-works.md) |
+| know how the model works | [How it works](how-it-works.md) |
+| see the scores and the weak spots | [model card](https://huggingface.co/psyb0t/market-range-forecaster) |
 | see what the model reads | [Model inputs](inputs.md) |
 | fix an error | [Troubleshooting](troubleshooting.md) |
 | let an AI agent use it | [Agent integrations](agent-integrations.md) |

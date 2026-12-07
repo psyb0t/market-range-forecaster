@@ -20,22 +20,22 @@ The same hour in all three files:
 
 ```csv
 time,open,high,low,close,tick_volume
-1577847600,1.36224,1.36249,1.36098,1.36123,255
-1577848500,1.36123,1.36163,1.36075,1.36116,405
-1577849400,1.36116,1.36159,1.36071,1.36115,191
-1577850300,1.36115,1.36178,1.36085,1.36147,171
+1577804400,1.36016,1.36078,1.35992,1.36054,214
+1577805300,1.36054,1.36066,1.35949,1.35962,223
+1577806200,1.35962,1.36076,1.35951,1.36065,486
+1577807100,1.36065,1.36221,1.35987,1.36143,63
 ```
 
 That is `m15.csv`. `h1.csv` has the hour as one bar (first open, highest high, lowest low, last close, summed tick volume), and `d1.csv` the day:
 
 ```csv
 time,open,high,low,close,tick_volume
-1577847600,1.36224,1.36249,1.36071,1.36147,1022
+1577804400,1.36016,1.36221,1.35949,1.36143,986
 ```
 
 ```csv
 time,open,high,low,close,tick_volume
-1577836800,1.36253,1.36332,1.36035,1.36077,7228
+1577750400,1.36017,1.36472,1.35851,1.36253,26046
 ```
 
 How much history:
@@ -90,6 +90,6 @@ Find your server's offset from UTC (MetaTrader shows the server time in Market W
 | UTC+3 | UTC+3 | UTC+3 | fixed UTC+3 | `utc+3` |
 | UTC | UTC | UTC | UTC | `utc` |
 
-Any fixed offset is `utc+N` with whole hours, in lowercase. If you cannot wait for those dates, the broker can tell you its rule. For any other clock, London time for example, convert the times to UTC first and pass `--clock utc`.
+Any fixed offset is `utc+N` or `utc-N` with whole hours, in lowercase. If you cannot wait for those dates, the broker can tell you its rule. For any other clock, London time for example, convert the times to UTC first and pass `--clock utc`.
 
-`--clock` moves the bar times, but a daily bar made on another clock's day still covers a different 24 hours than the ones the model learned from. On any clock other than `ny7`, build the daily file from your 15-minute bars on the New York + 7 day if you can.
+`--clock` moves the bar times, but a daily bar made on another clock's day still covers a different 24 hours than the ones the model learned from, which makes the daily inputs a little off. If you have about 1,000 days of 15-minute bars, you can build the daily file from them on the New York + 7 day instead; otherwise use the broker's daily bars.

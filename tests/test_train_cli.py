@@ -3,7 +3,7 @@ import json
 import pytest
 
 from market_range_forecaster import cli
-from market_range_forecaster.forecast import Model
+from market_range_forecaster.forecast import Model, ModelError
 
 
 def test_training_scores_and_writes_a_model(trained):
@@ -14,6 +14,7 @@ def test_training_scores_and_writes_a_model(trained):
     assert meta["lightgbm"]["range4_mean"]["har_base"] is not None
     assert len(meta["lightgbm"]["range96_q90"]["inputs"]) == 24
     assert (out / meta["onnx"]).exists()
+    assert len(json.loads((out / "io_examples.json").read_text())) == 6
 
 
 def feed_args(bars_dir, name="AAA__brokerA"):
@@ -52,7 +53,9 @@ def test_cli_check(trained, capsys):
 
 
 def test_cli_train_reports_missing_feeds(tmp_path, capsys):
-    assert cli.main(["train", "--bars", str(tmp_path), "--out", str(tmp_path / "m")]) == cli.EXIT_BAD_INPUT
+    (tmp_path / "bars").mkdir()
+    args = ["train", "--bars", str(tmp_path / "bars"), "--out", str(tmp_path / "m")]
+    assert cli.main(args) == cli.EXIT_BAD_INPUT
     assert "no feed directories" in capsys.readouterr().err
 
 
@@ -60,7 +63,7 @@ def test_model_refuses_other_inputs(trained, tmp_path):
     meta = json.loads((trained[0] / "model.json").read_text())
     meta["features"] = meta["features"][:-1]
     (tmp_path / "model.json").write_text(json.dumps(meta))
-    with pytest.raises(ValueError, match="other inputs"):
+    with pytest.raises(ModelError, match="other inputs"):
         Model(tmp_path)
 
 
@@ -79,3 +82,36 @@ def test_cli_train_explains_unwritable_output(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(train_module, "train", refuse)
     assert cli.main(["train", "--bars", str(tmp_path), "--out", "model"]) == cli.EXIT_BAD_INPUT
     assert "cannot write model/lightgbm" in capsys.readouterr().err
+
+
+def test_cli_check_without_examples(trained, tmp_path, capsys):
+    import shutil
+
+    for name in ("model.json", json.loads((trained[0] / "model.json").read_text())["onnx"]):
+        shutil.copy(trained[0] / name, tmp_path / name)
+    assert cli.main(["check", "--model-dir", str(tmp_path)]) == cli.EXIT_BAD_INPUT
+    assert "no stored examples" in capsys.readouterr().err
+
+
+def test_train_fails_early_on_unwritable_output(bars_dir, tmp_path, capsys):
+    out = tmp_path / "out"
+    out.mkdir()
+    out.chmod(0o500)
+    try:
+        assert cli.main(["train", "--bars", str(bars_dir), "--out", str(out)]) == cli.EXIT_BAD_INPUT
+    finally:
+        out.chmod(0o700)
+    assert "cannot write" in capsys.readouterr().err
+
+
+def test_cli_predict_rejects_last_zero(trained, bars_dir):
+    with pytest.raises(SystemExit):
+        cli.main(["predict", *feed_args(bars_dir), "--last", "0", "--model-dir", str(trained[0])])
+
+
+def test_cli_predict_explains_an_incompatible_model(trained, bars_dir, tmp_path, capsys):
+    meta = json.loads((trained[0] / "model.json").read_text())
+    meta["features"] = meta["features"][:-1]
+    (tmp_path / "model.json").write_text(json.dumps(meta))
+    assert cli.main(["predict", *feed_args(bars_dir), "--model-dir", str(tmp_path)]) == cli.EXIT_BAD_INPUT
+    assert "other inputs" in capsys.readouterr().err

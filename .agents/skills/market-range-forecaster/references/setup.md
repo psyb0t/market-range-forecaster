@@ -38,17 +38,17 @@ The model was trained on server times on New York time + 7 hours, a common MetaT
 
 - `ny7`: already New York + 7 (switches daylight saving on US dates). The default.
 - `eu_dst`: UTC+2 in winter and UTC+3 in summer, switching on EU dates (one hour behind New York + 7 for a few weeks in March and around November).
-- `utc`, `utc+2`, `utc+3`, ...: a fixed offset from UTC, whole hours only.
+- `utc`, `utc+2`, `utc-5`, ...: a fixed offset from UTC (`utc+N` or `utc-N`), whole hours only.
 
 MetaTrader shows the server time in Market Watch; its difference from UTC in January, mid-March and July identifies the rule. For any other clock (London time, for example), convert the times to UTC first and pass `--clock utc`. Daily bars built on another clock's day cover a different 24 hours than the model learned from; on a clock other than `ny7`, building the daily file from the 15-minute bars on the New York + 7 day is closer to what the model expects.
 
 ## Reading the forecasts
 
-- Over the published model's last 12 months of testing, the real range came out above the likely range (`_mean`) 46% to 50% of the time, and above the limit (`_q90`) about 10% of the time. The model card has the numbers per market, broker and hour.
+- Over the published model's last 12 months of testing, the real range came out above the likely range (`_mean`) 50% (hour), 50% (4 hours) and 46% (day) of the time, and above the limit (`_q90`) about 10% of the time, most often around the server day rollover. The model card has the scores by year and market.
 - Windows are counted in bars. On a market that pauses for a few hours a day, 16 bars can span more than 4 hours of clock time.
 - Text output (without `--json`) prints one line per bar with every value in ATR and in price, and a `[crosses the weekend, not tested: ...]` note when it applies.
 
-Using them for stops and targets: the model card simulates plans with stops and targets at these distances on every bar, with no entry signal. All of them averaged about zero before costs, and lose after spread and fees. The forecasts size distances to the coming volatility; they do not create an edge by themselves.
+Using them for stops and targets: a range spans both directions, so price reaches a distance in one direction far less often. Within the next 4 hours, price got the 4-hour likely range away from the entry 13% (above) and 16% (below) of the time, and the limit 2% and 4%. Stops and targets at these distances, entered at every bar with no entry signal, averaged about zero before costs; spread, fees and slippage come on top.
 
 ## Train your own
 
@@ -62,8 +62,9 @@ docker run --rm --user "$(id -u):$(id -g)" \
 ```
 
 - `my-bars/<market>__<broker>/{m15,h1,d1}.csv`, one directory per feed. The benchmark is fitted per market, across brokers.
+- Training needs far more history than `predict`: per feed, 1,000 daily bars before the first training row, then more than a year of 15-minute bars, because the last 12 months are held out for scoring. Raise the counts in the export script above accordingly (for example 150,000 fifteen-minute bars, 40,000 hourly and 2,000 daily).
 - `--clock` applies one rule to every feed; convert feeds whose clocks differ, or changed over the years, before training.
-- It keeps the last 12 months aside, trains, calibrates each limit to 90% on held-aside rows, prints the last-12-months error against HAR-D and how often each limit held, checks the ONNX file against LightGBM, and writes `model.json`, the ONNX file and `lightgbm/*.txt`.
+- It holds out the last 12 months, trains, calibrates each limit to 90% on held-aside rows, prints the last-12-months error against HAR-D and how often each limit held, checks the ONNX file against LightGBM, and writes `model.json`, the ONNX file, `io_examples.json` (for `check`) and `lightgbm/*.txt`.
 - Clean the bars first: one wrong price spike or a stretch of missing bars teaches the model the wrong thing.
 - `--user` lets it write to the mounted directory as you; without it the run stops with "cannot write ...".
 
@@ -79,19 +80,46 @@ docker run --rm \
 
 ## Error messages
 
-These exit with code 2 (download problems with code 3) and print the reason on stderr.
+### Exit codes
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | success |
+| `1` | `check` failed: the model did not reproduce its stored examples, or the inputs changed when later bars were removed |
+| `2` | the bars, the model directory, the training input or the output directory cannot be used |
+| `3` | the model could not be downloaded or written |
+
+Any other failure is a bug and ends with a Python traceback; report it.
+
+### Messages
+
+`predict` and `check`:
 
 | Message | Cause |
 | --- | --- |
+| `<file>: no such file` | the path after `--m15`, `--h1` or `--d1` does not exist inside the mounted directory |
+| `<file>: not a readable CSV file (...)` | an empty or broken file |
 | `<file>: missing columns [...]` | the CSV lacks one of the six columns |
 | `<file>: time must be Unix seconds (a whole number), not ...` | dates as text instead of Unix seconds |
 | `unknown clock '...': use ny7, eu_dst, utc or utc+N with whole hours` | bad `--clock` value (lowercase only) |
 | `M15: 2000 bars given, at least 3001 needed` (or H1, D1) | not enough history |
-| `D1: bars are usually 900 seconds apart, expected 86400: wrong file, timeframe or time unit?` | the files are swapped (here the 15-minute file was passed as `--d1`) |
+| `D1: bars are usually 900 seconds apart, expected 86400: wrong file, timeframe or time unit?` | the files are swapped |
 | `M15: tick_volume is zero on the last 50 bars; the model needs the tick count` | the export dropped tick volume |
 | `H1 ends at ... but N M15 bars come after its last bar closed: refresh it, it must cover the same period` | the hourly or daily file is stale |
-| `the last bar is missing inputs [...]: give more history or check the bars` | a gap or bad bar near the end |
-| `<dir>: no feed directories (<market>__<broker>/ with m15.csv, h1.csv, d1.csv)` | `train` found no feeds |
-| `no rows before the last 12 months: give more history` | `train` needs more than a year of usable rows |
-| `cannot download https://huggingface.co/...: ...` (exit 3) | no network, or the model repository is not reachable |
-| `cannot write ...: mount a writable directory for the model (in Docker, add --user ...)` (exit 3) | the mounted model directory is not writable; add `--user "$(id -u):$(id -g)"` |
+| `the last bar is missing inputs [...]: give more history or check the bars` | a gap or a bad bar near the end |
+| `.../io_examples.json: no stored examples to check the model against` | `check` on a model directory without stored examples |
+| `... model.json lists other inputs than this version of the code computes; use a model made with this version` | a model trained with another version of the code |
+| `argument --last: must be 1 or more, not 0` | `--last` below 1 |
+| `cannot download https://huggingface.co/...: ...` | no network, or Hugging Face unreachable |
+| `cannot write ...: mount a writable directory for the model (in Docker, add --user ...)` | the model directory is not writable |
+| `... holds a model you trained (model.json without .revision); download the published model into another directory` | Python `download_model` pointed at a self-trained model |
+
+`train`:
+
+| Message | Cause |
+| --- | --- |
+| `<dir>: no feed directories (<market>__<broker>/ with m15.csv, h1.csv, d1.csv)` | `--bars` has no feed subdirectories |
+| any of the bar messages above, for one feed's files | a feed's files cannot be used |
+| `no rows before the last 12 months: give more history` | every feed needs 1,000 daily bars before its first row and more than a year of 15-minute bars |
+| `cannot write ...: in Docker, run with --user "$(id -u):$(id -g)" and a writable mount` | the output directory is not writable (or mounted read-only); checked before training starts |
+| `the ONNX file does not match LightGBM (difference ...)` | the exported file gives other numbers than the trees; report it |

@@ -21,7 +21,10 @@ REBUILD_BACK = (1500, 700, 97, 1)
 
 def examples_difference(model: Model) -> tuple[float, list[dict]]:
     """Largest relative difference between the model's outputs and the stored ones in io_examples.json."""
-    examples = json.loads((model.dir / "io_examples.json").read_text())
+    path = model.dir / "io_examples.json"
+    if not path.exists():
+        raise FileNotFoundError(f"{path}: no stored examples to check the model against")
+    examples = json.loads(path.read_text())
     x = np.array([[e["features"][f] for f in model.meta["features"]] for e in examples])
     got = model.run(x)
     want = np.array([e["outputs"]["range_atr"] for e in examples])
