@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.6 (2026-12-08)
+
+- Documentation: the README quick start and the documentation home page say what the three bar files hold (OHLC bars with tick volume) and that the tool computes the model's inputs from them itself.
+
 ## v0.1.5 (2026-12-07)
 
 - Documentation: running the ONNX file directly or porting the inputs to another language now says that bar times must be converted to New York + 7, the clock the model was trained on, and the daily bars cut on it; a wrong clock gives wrong forecasts with no error. The Python examples pass the clock to `load_bars` and link to the clock table.

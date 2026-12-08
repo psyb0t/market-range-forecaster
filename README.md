@@ -23,7 +23,7 @@ The model is published on Hugging Face as [psyb0t/market-range-forecaster](https
 
 ## Quick start
 
-Put three CSV files of closed bars in a directory (15-minute, 1-hour and daily bars of one market, oldest first) and run:
+Put three CSV files of one market's closed bars in a directory: 15-minute, hourly and daily OHLC bars with the columns `time,open,high,low,close,tick_volume`, oldest first, with at least 3,000 15-minute bars and 1,000 of each of the others. That is all the tool needs: it computes the model's 28 inputs from these bars itself. Then run:
 
 ```bash
 mkdir -p model

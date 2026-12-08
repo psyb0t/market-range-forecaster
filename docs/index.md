@@ -8,6 +8,8 @@ nav_order: 1
 
 market-range-forecaster forecasts how far a market will move over the next hour, the next 4 hours and the next day, from 15-minute price bars. For each window it gives a likely range (high minus low) and a limit set so the range stays under it 9 times out of 10, in price and in ATR. It does not say which direction.
 
+You give it three CSV files of one market's OHLC bars (15-minute, hourly and daily); it computes the model's inputs from them itself.
+
 It ships as a command-line Docker image. The model, an ONNX file, is published on [Hugging Face](https://huggingface.co/psyb0t/market-range-forecaster) with how it was built and tested and how it scored; the image downloads it on first use.
 
 ```bash
