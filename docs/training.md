@@ -14,13 +14,15 @@ nav_order: 7
 mkdir -p my-model
 docker run --rm \
   --user "$(id -u):$(id -g)" \
-  -v "$PWD/my-bars:/data/bars:ro" \
-  -v "$PWD/my-model:/data/model" \
+  -v "$PWD/my-bars:/bars:ro" \
+  -v "$PWD/my-model:/my-model" \
   psyb0t/market-range-forecaster \
-  train --bars bars --out model --clock ny7
+  train --bars /bars --out /my-model --clock ny7
 ```
 
 `--clock` is the clock of your bar files, your broker's server clock, not the model's: the tool moves the times to New York + 7, the clock the model was trained on, and `ny7` means they are already on it. [The clock](input-files.md#the-clock) has a table to find yours.
+
+The two mounts put your `my-bars` directory at `/bars` and your `my-model` directory at `/my-model` inside the container; `--bars` and `--out` name those paths.
 
 `--user` lets it write into `my-model/` as you; without it the run stops at the start with `cannot write ...`.
 
@@ -92,10 +94,10 @@ The last-12-months lines test your model on data it never trained on (until you 
 
 ```bash
 docker run --rm \
-  -v "$PWD/bars:/data/bars:ro" \
-  -v "$PWD/my-model:/data/model:ro" \
+  -v "$PWD/bars:/bars:ro" \
+  -v "$PWD/my-model:/my-model:ro" \
   psyb0t/market-range-forecaster \
-  predict --m15 bars/m15.csv --h1 bars/h1.csv --d1 bars/d1.csv --model-dir model
+  predict --m15 /bars/m15.csv --h1 /bars/h1.csv --d1 /bars/d1.csv --model-dir /my-model
 ```
 
-A model directory without a `.revision` file is used as it is; the forecaster never downloads into it. `check --model-dir model` checks it against its own stored examples.
+A model directory without a `.revision` file is used as it is; the forecaster never downloads into it. `check --model-dir /my-model` checks it against its own stored examples.

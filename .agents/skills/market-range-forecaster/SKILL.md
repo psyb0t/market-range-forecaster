@@ -62,9 +62,9 @@ mkdir -p model
 docker run --rm \
   --user "$(id -u):$(id -g)" \
   -v "$PWD/model:/model" \
-  -v "$PWD/bars:/data:ro" \
+  -v "$PWD/bars:/bars:ro" \
   psyb0t/market-range-forecaster \
-  predict --m15 m15.csv --h1 h1.csv --d1 d1.csv --clock ny7 --json
+  predict --m15 /bars/m15.csv --h1 /bars/h1.csv --d1 /bars/d1.csv --clock ny7 --json
 ```
 
 The first run downloads the model into `model/` (plain files); keep that mount so later runs reuse it.
@@ -125,10 +125,10 @@ Exit 0 when the model reproduces its stored examples and the inputs pass the loo
 ```bash
 mkdir -p my-model
 docker run --rm --user "$(id -u):$(id -g)" \
-  -v "$PWD/my-bars:/data/bars:ro" \
-  -v "$PWD/my-model:/data/model" \
+  -v "$PWD/my-bars:/bars:ro" \
+  -v "$PWD/my-model:/my-model" \
   psyb0t/market-range-forecaster \
-  train --bars bars --out model --clock ny7
+  train --bars /bars --out /my-model --clock ny7
 ```
 
 Training needs far more history than `predict`: per feed, 1,000 daily bars before the first training row and then more than a year of 15-minute bars. `my-bars/` holds one directory per feed, named `<market>__<broker>`, each with `m15.csv`, `h1.csv` and `d1.csv`. Forecast with it by mounting the model and passing `--model-dir model` to `predict` (see [references/setup.md](references/setup.md#train-your-own)).

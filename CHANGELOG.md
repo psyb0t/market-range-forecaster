@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.7 (2026-12-08)
+
+- Documentation: every `docker run` example mounts your bars at `/bars` and a model you trained at `/my-model`, and passes those absolute paths (`--m15 /bars/m15.csv`, `train --bars /bars --out /my-model`, `--model-dir /my-model`), instead of paths relative to the container's working directory.
+
 ## v0.1.6 (2026-12-08)
 
 - Documentation: the README quick start and the documentation home page say what the three bar files hold (OHLC bars with tick volume) and that the tool computes the model's inputs from them itself.

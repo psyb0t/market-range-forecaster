@@ -17,9 +17,9 @@ mkdir -p model
 docker run --rm \
   --user "$(id -u):$(id -g)" \
   -v "$PWD/model:/model" \
-  -v "$PWD/bars:/data:ro" \
+  -v "$PWD/bars:/bars:ro" \
   psyb0t/market-range-forecaster \
-  predict --m15 m15.csv --h1 h1.csv --d1 d1.csv --clock ny7
+  predict --m15 /bars/m15.csv --h1 /bars/h1.csv --d1 /bars/d1.csv --clock ny7
 ```
 
 `--clock` is the clock of your bar files, your broker's server clock, not the model's: the tool moves the times to New York + 7, the clock the model was trained on, and `ny7` means they are already on it. [The clock](input-files.md#the-clock) has a table to find yours.

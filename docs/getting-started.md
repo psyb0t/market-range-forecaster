@@ -24,9 +24,9 @@ mkdir -p model
 docker run --rm \
   --user "$(id -u):$(id -g)" \
   -v "$PWD/model:/model" \
-  -v "$PWD/examples/bars:/data:ro" \
+  -v "$PWD/examples/bars:/bars:ro" \
   psyb0t/market-range-forecaster \
-  predict --m15 m15.csv --h1 h1.csv --d1 d1.csv
+  predict --m15 /bars/m15.csv --h1 /bars/h1.csv --d1 /bars/d1.csv
 ```
 
 The first run downloads the model (about 9 MB) from Hugging Face into `model/` and prints:
@@ -42,7 +42,7 @@ Run it again: the model is already in `model/`, so nothing is downloaded and no 
 
 - `--user "$(id -u):$(id -g)"` lets the container write into `model/` as you.
 - `-v "$PWD/model:/model"` keeps the model between runs. Without it, every run downloads again.
-- `-v ".../examples/bars:/data:ro"` mounts the bars read-only; `--m15`, `--h1` and `--d1` are paths inside it.
+- `-v ".../examples/bars:/bars:ro"` mounts the bars read-only at `/bars`, so `--m15 /bars/m15.csv` and the others point at your files.
 
 ## 3. Check the install
 

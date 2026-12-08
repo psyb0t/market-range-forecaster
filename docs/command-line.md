@@ -15,19 +15,19 @@ mkdir -p model
 docker run --rm \
   --user "$(id -u):$(id -g)" \
   -v "$PWD/model:/model" \
-  -v "$PWD/bars:/data:ro" \
+  -v "$PWD/bars:/bars:ro" \
   psyb0t/market-range-forecaster \
-  predict --m15 m15.csv --h1 h1.csv --d1 d1.csv --clock ny7
+  predict --m15 /bars/m15.csv --h1 /bars/h1.csv --d1 /bars/d1.csv --clock ny7
 ```
 
 | Option | Meaning |
 | --- | --- |
-| `--m15`, `--h1`, `--d1` | the three files, relative to `/data` (the mounted bars directory) |
+| `--m15`, `--h1`, `--d1` | the three files, as paths inside the container: `/bars/...` when your bars directory is mounted at `/bars` |
 | `--clock` | the bars' server clock, see [the clock](input-files.md#the-clock) (default `ny7`) |
 | `--last N` | forecast the last N closed bars instead of only the last one (N is 1 or more; bars older than the newest that lack an input are skipped, so fewer rows can come back) |
 | `--drop-last` | the 15-minute file ends with the bar still forming |
 | `--json` | one JSON object per forecast instead of a text line |
-| `--model-dir` | another model directory, for example one you trained |
+| `--model-dir` | another model directory inside the container, for example one you trained and mounted at `/my-model` |
 
 ## check
 

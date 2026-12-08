@@ -55,10 +55,10 @@ Using them for stops and targets: a range spans both directions, so price reache
 ```bash
 mkdir -p my-model
 docker run --rm --user "$(id -u):$(id -g)" \
-  -v "$PWD/my-bars:/data/bars:ro" \
-  -v "$PWD/my-model:/data/model" \
+  -v "$PWD/my-bars:/bars:ro" \
+  -v "$PWD/my-model:/my-model" \
   psyb0t/market-range-forecaster \
-  train --bars bars --out model --clock ny7
+  train --bars /bars --out /my-model --clock ny7
 ```
 
 - `my-bars/<market>__<broker>/{m15,h1,d1}.csv`, one directory per feed. The benchmark is fitted per market, across brokers.
@@ -72,10 +72,10 @@ Forecast with the trained model:
 
 ```bash
 docker run --rm \
-  -v "$PWD/bars:/data/bars:ro" \
-  -v "$PWD/my-model:/data/model:ro" \
+  -v "$PWD/bars:/bars:ro" \
+  -v "$PWD/my-model:/my-model:ro" \
   psyb0t/market-range-forecaster \
-  predict --m15 bars/m15.csv --h1 bars/h1.csv --d1 bars/d1.csv --model-dir model
+  predict --m15 /bars/m15.csv --h1 /bars/h1.csv --d1 /bars/d1.csv --model-dir /my-model
 ```
 
 ## Error messages
