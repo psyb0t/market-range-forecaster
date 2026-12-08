@@ -14,6 +14,9 @@ M15_SECONDS, H1_SECONDS, D1_SECONDS = 900, 3600, 86400
 H1_ALLOWED_AFTER, D1_ALLOWED_AFTER = 4, 96
 TICK_VOLUME_CHECK_BARS = 50
 FRIDAY = 4
+# A server whose day starts this far from New York + 7's midnight cuts its daily bars at another hour than the
+# model learned (a UTC server also makes a short Sunday bar every week), so its days are rebuilt from H1 bars.
+REBUILD_HOURS = 2
 
 
 class BarsError(ValueError):
@@ -41,6 +44,52 @@ def load_bars(path: str, clock: str = "ny7", drop_last: bool = False) -> pd.Data
         raise BarsError(str(err)) from err
     bars = bars.drop_duplicates("time", keep="last").sort_values("time").reset_index(drop=True)
     return bars.iloc[:-1] if drop_last else bars
+
+
+def needs_daily_rebuild(t: int, clock: str) -> bool:
+    """Whether a server on `clock` starts its day REBUILD_HOURS or more from New York + 7's midnight at time t."""
+    return abs(int(ny7_shift(np.array([t]), clock)[0])) >= REBUILD_HOURS * H1_SECONDS
+
+
+def daily_from_hourly(h1: pd.DataFrame) -> pd.DataFrame:
+    """Daily bars cut at New York + 7's midnight from H1 bars already on that clock. The day the H1 bars do not
+    cover to its end (the one still forming) is left out."""
+    if h1.empty:
+        return h1.iloc[0:0]
+    day = h1["time"] // D1_SECONDS * D1_SECONDS
+    d1 = (
+        h1.assign(day=day)
+        .groupby("day", sort=True)
+        .agg(
+            open=("open", "first"),
+            high=("high", "max"),
+            low=("low", "min"),
+            close=("close", "last"),
+            tick_volume=("tick_volume", "sum"),
+        )
+        .reset_index()
+        .rename(columns={"day": "time"})
+    )
+    covered = int(h1["time"].iat[-1]) + H1_SECONDS
+    return d1[d1["time"] + D1_SECONDS <= covered].reset_index(drop=True)[COLUMNS]
+
+
+def load_frames(
+    m15_path: str, h1_path: str, d1_path: str, clock: str = "ny7", drop_last: bool = False
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """The three frames on New York + 7. When the server's day starts REBUILD_HOURS or more from New York + 7's
+    midnight, the daily bars are rebuilt from the H1 bars and the D1 file is not read."""
+    m15 = load_bars(m15_path, clock, drop_last)
+    h1 = load_bars(h1_path, clock)
+    if m15.empty or not needs_daily_rebuild(int(m15["time"].iat[-1]), clock):
+        return m15, h1, load_bars(d1_path, clock)
+    d1 = daily_from_hourly(h1)
+    if len(d1) < WARMUP_D1:
+        raise BarsError(
+            f"H1: {len(h1)} bars give {len(d1)} days; on clock {clock!r} the daily bars are rebuilt from H1 bars, "
+            f"so give at least {WARMUP_D1} days of them (about {WARMUP_D1 * 24} bars for a market open 24 hours)"
+        )
+    return m15, h1, d1
 
 
 def check_bars(m15: pd.DataFrame, h1: pd.DataFrame, d1: pd.DataFrame) -> None:

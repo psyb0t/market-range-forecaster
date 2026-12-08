@@ -21,14 +21,14 @@ This also installs the training dependencies (LightGBM, scikit-learn, onnx, onnx
 ## Forecast
 
 ```python
-from market_range_forecaster.bars import check_bars, load_bars
+from market_range_forecaster.bars import check_bars, load_frames
 from market_range_forecaster.forecast import Model, forecast
 from market_range_forecaster.hub import download_model
 
 model = Model(download_model("model"))  # plain files in ./model, downloaded once
 
 # clock: your server's clock, see the clock table in Input files
-m15, h1, d1 = (load_bars(f, clock="ny7") for f in ("m15.csv", "h1.csv", "d1.csv"))
+m15, h1, d1 = load_frames("m15.csv", "h1.csv", "d1.csv", clock="ny7")
 check_bars(m15, h1, d1)
 row = forecast(model, m15, h1, d1, last=1).iloc[-1]
 print("next 4 hours: likely", row["range16_mean_price"], "limit", row["range16_q90_price"])
@@ -47,6 +47,14 @@ Makes sure `directory` holds `model.json`, `io_examples.json` and the ONNX file 
 `load_bars(path, clock="ny7", drop_last=False) -> DataFrame`
 
 Reads one CSV file (`time,open,high,low,close,tick_volume`), sorts it, drops repeated times and moves the times from `clock` to New York + 7 (see [the clock](input-files.md#the-clock)). `drop_last=True` drops the final row, for a file that ends with the bar still forming. Raises `BarsError` on a missing or unreadable file, a missing column, times that are not numbers, or an unknown clock.
+
+`load_frames(m15_path, h1_path, d1_path, clock="ny7", drop_last=False) -> (m15, h1, d1)`
+
+Reads the three files with `load_bars` (`drop_last` applies to the 15-minute file). On a clock 2 hours or more from New York + 7 (`needs_daily_rebuild`), it builds the daily bars from the hourly ones with `daily_from_hourly` and does not read `d1_path`; it raises `BarsError` when the hourly bars give fewer than 1,000 days (see [the clock](input-files.md#the-clock)).
+
+`needs_daily_rebuild(t, clock) -> bool` and `daily_from_hourly(h1) -> DataFrame`
+
+`needs_daily_rebuild` says whether a server on `clock` starts its day 2 hours or more from New York + 7's midnight at time `t`. `daily_from_hourly` cuts hourly bars already on New York + 7 into days at its midnight and leaves out the day still forming.
 
 `check_bars(m15, h1, d1) -> None`
 
@@ -74,17 +82,17 @@ The model inputs: one row per 15-minute bar with `server_time`, the 28 inputs na
 
 ## Run the ONNX file directly
 
-To use the model without the forecast helper, or to check a port to another language against it. The inputs are computed on bar times on New York + 7, the clock the model was trained on, so pass your server's clock to `load_bars` (see [the clock](input-files.md#the-clock)). A wrong clock gives wrong forecasts with no error.
+To use the model without the forecast helper, or to check a port to another language against it. The inputs are computed on bar times on New York + 7, the clock the model was trained on, so pass your server's clock to `load_frames` (see [the clock](input-files.md#the-clock)). A wrong clock gives wrong forecasts with no error.
 
 ```python
 import numpy as np
 import onnxruntime as ort
 
-from market_range_forecaster.bars import load_bars
+from market_range_forecaster.bars import load_frames
 from market_range_forecaster.features import FEATURES, build_from_frames
 
 # clock: your server's clock; files must end with a closed bar (or pass drop_last=True)
-m15, h1, d1 = (load_bars(f, clock="ny7") for f in ("m15.csv", "h1.csv", "d1.csv"))
+m15, h1, d1 = load_frames("m15.csv", "h1.csv", "d1.csv", clock="ny7")
 last = build_from_frames(m15, h1, d1).iloc[[-1]]
 session = ort.InferenceSession("model/market-range-forecaster.onnx")
 ranges = session.run(["range_atr"], {"features": last[FEATURES].to_numpy(np.float32)})[0][0]

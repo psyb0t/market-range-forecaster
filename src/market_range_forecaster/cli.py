@@ -13,7 +13,10 @@ from . import __version__
 
 MODEL_DIR_ENV = "MARKET_RANGE_FORECASTER_MODEL_DIR"
 DEFAULT_MODEL_DIR = "/model"
-CLOCK_HELP = "the bars' server clock: ny7 (default), eu_dst, utc, utc+2, utc+3, ..."
+CLOCK_HELP = (
+    "the bars' server clock: ny7 (default), eu_dst, uk, us_eastern, sydney, utc, utc+2, utc+3, ...; "
+    "2 hours or more from ny7, the daily bars are rebuilt from the H1 file"
+)
 EXIT_OK, EXIT_FAILED, EXIT_BAD_INPUT, EXIT_DOWNLOAD = 0, 1, 2, 3
 # JSON output: ranges in ATR to 4 decimals, the ATR and prices to 8 significant digits.
 ATR_DECIMALS, PRICE_DIGITS = 4, 8
@@ -45,13 +48,12 @@ def _positive(value: str) -> int:
 def cmd_predict(args: argparse.Namespace) -> int:
     import pandas as pd
 
-    from .bars import BarsError, check_bars, load_bars
+    from .bars import BarsError, check_bars, load_frames
     from .forecast import MissingInputsError, Model, ModelError, forecast
     from .hub import DownloadError
 
     try:
-        m15 = load_bars(args.m15, args.clock, args.drop_last)
-        h1, d1 = (load_bars(p, args.clock) for p in (args.h1, args.d1))
+        m15, h1, d1 = load_frames(args.m15, args.h1, args.d1, args.clock, args.drop_last)
         check_bars(m15, h1, d1)
         model = Model(_ready_model_dir(args.model_dir))
         result = forecast(model, m15, h1, d1, args.last)

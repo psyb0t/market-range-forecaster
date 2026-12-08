@@ -46,6 +46,8 @@ How much history:
 | `h1.csv` | 1,000 bars | 8 weeks |
 | `d1.csv` | 1,000 bars | 3 to 4 years |
 
+On a clock 2 hours or more from New York + 7 (`utc`, `uk`, `us_eastern`, `sydney` and most fixed offsets), the daily bars are built from `h1.csv` instead, so `h1.csv` needs about 1,000 days of hourly bars, about 24,000 bars for a market open 24 hours on weekdays, and `d1.csv` is not read. See [the clock](#the-clock).
+
 The three files must cover the same period: the hourly file may lag by the current hour and the daily file by the current day, no more. Use closed bars only. A bar still forming has no final high and low; if the 15-minute file ends with one, pass `--drop-last`.
 
 [`examples/bars/`](https://github.com/psyb0t/market-range-forecaster/tree/main/examples/bars) holds a complete synthetic set, a made-up market just over these minimums.
@@ -65,7 +67,7 @@ if not mt5.initialize():
     raise SystemExit(f"MetaTrader 5 not reachable: {mt5.last_error()}")
 for timeframe, name, count in (
     (mt5.TIMEFRAME_M15, "m15", 5000),
-    (mt5.TIMEFRAME_H1, "h1", 2000),
+    (mt5.TIMEFRAME_H1, "h1", 2000),  # 25000 on a clock 2 hours or more from New York + 7
     (mt5.TIMEFRAME_D1, "d1", 1500),
 ):
     rates = mt5.copy_rates_from_pos(symbol, timeframe, 1, count)
@@ -89,7 +91,10 @@ Find your server's offset from UTC (MetaTrader shows the server time in Market W
 | UTC+2 | UTC+2 | UTC+2 | fixed UTC+2 | `utc+2` |
 | UTC+3 | UTC+3 | UTC+3 | fixed UTC+3 | `utc+3` |
 | UTC | UTC | UTC | UTC | `utc` |
+| UTC | UTC+1 | UTC+1 | London time | `uk` |
+| UTC-5 | UTC-4 | UTC-4 | New York time | `us_eastern` |
+| UTC+11 | UTC+11 | UTC+10 | Sydney time | `sydney` |
 
-Any fixed offset is `utc+N` or `utc-N` with whole hours, in lowercase. If you cannot wait for those dates, the broker can tell you its rule. For any other clock, London time for example, convert the times to UTC first and pass `--clock utc`.
+Any fixed offset is `utc+N` or `utc-N` with whole hours, in lowercase. If you cannot wait for those dates, the broker can tell you its rule.
 
-`--clock` moves the bar times, but a daily bar made on another clock's day still covers a different 24 hours than the ones the model learned from, which makes the daily inputs a little off. If you have about 1,000 days of 15-minute bars, you can build the daily file from them on the New York + 7 day instead; otherwise use the broker's daily bars.
+`--clock` moves the bar times, but moving a daily bar does not change the 24 hours it covers. A broker cuts its daily bars at its own midnight, while the model learned days that start at 17:00 New York. On a server 2 hours or more from New York + 7, the days cover a different part of the trading and FX gets a short extra bar every Sunday evening, which drags the daily inputs down. On those clocks the forecaster builds the daily bars from the hourly file, cut at New York + 7's midnight, and does not read `d1.csv`. On `ny7`, `eu_dst`, `utc+2` and `utc+3` it reads `d1.csv`: those days are at most an hour off, like the daily bars of the brokers the model was trained on.

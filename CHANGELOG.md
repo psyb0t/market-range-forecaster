@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.8 (2026-12-08)
+
+- On a server clock 2 hours or more from New York + 7 (`utc`, most fixed offsets and the new regional clocks), `predict` and `train` build the daily bars from the hourly file, cut at New York + 7's midnight, and no longer read `d1.csv`. A broker's own daily bars on those clocks cover a different 24 hours than the model learned, and FX gets a short extra bar every Sunday evening, which pulled the daily inputs down. The hourly file then needs about 1,000 days of bars; a shorter one stops with a message saying so.
+- `--clock` takes `uk` (London time), `us_eastern` (New York time) and `sydney` (Sydney time).
+- Python: `bars.load_frames` reads the three files with the daily rebuild; `needs_daily_rebuild` and `daily_from_hourly` are the pieces it uses.
+
 ## v0.1.7 (2026-12-08)
 
 - Documentation: every `docker run` example mounts your bars at `/bars` and a model you trained at `/my-model`, and passes those absolute paths (`--m15 /bars/m15.csv`, `train --bars /bars --out /my-model`, `--model-dir /my-model`), instead of paths relative to the container's working directory.

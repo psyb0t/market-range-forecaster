@@ -20,6 +20,11 @@ def ts(text: str) -> int:
         ("utc", "2026-07-15 12:00", 3),
         ("utc+2", "2026-07-15 12:00", 1),
         ("utc+3", "2026-01-15 12:00", -1),
+        ("uk", "2026-01-15 12:00", 2),
+        ("uk", "2026-07-15 12:00", 2),
+        ("us_eastern", "2026-07-15 08:00", 7),
+        ("sydney", "2026-07-15 22:00", -7),  # Sydney winter, UTC+10
+        ("sydney", "2026-01-15 23:00", -9),  # Sydney summer, UTC+11
     ],
 )
 def test_shift_to_new_york_plus_7(rule, when, hours):

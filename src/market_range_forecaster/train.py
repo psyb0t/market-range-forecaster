@@ -57,7 +57,7 @@ class TrainError(RuntimeError):
 
 
 def load(bars: Path, clock: str) -> pd.DataFrame:
-    from .bars import check_bars, load_bars
+    from .bars import check_bars, load_frames
     from .features import FEATURES, WARMUP_D1, WARMUP_M15, build_from_frames
     from .labels import range_labels
 
@@ -66,7 +66,7 @@ def load(bars: Path, clock: str) -> pd.DataFrame:
         raise TrainError(f"{bars}: no feed directories (<market>__<broker>/ with m15.csv, h1.csv, d1.csv)")
     parts = []
     for feed in feeds:
-        m15, h1, d1 = (load_bars(str(feed / f"{tf}.csv"), clock) for tf in ("m15", "h1", "d1"))
+        m15, h1, d1 = load_frames(str(feed / "m15.csv"), str(feed / "h1.csv"), str(feed / "d1.csv"), clock)
         check_bars(m15, h1, d1)
         f = build_from_frames(m15, h1, d1)
         y = range_labels(m15, f["_atr14"].to_numpy(), np.zeros(len(m15), bool))

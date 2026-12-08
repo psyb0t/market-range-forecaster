@@ -29,7 +29,8 @@ Any other failure is a bug and ends with a Python traceback; please open an issu
 | `<file>: not a readable CSV file (...)` | an empty or broken file |
 | `<file>: missing columns [...]` | the CSV lacks one of the six columns |
 | `<file>: time must be Unix seconds (a whole number), not ...` | dates as text instead of Unix seconds |
-| `unknown clock '...': use ny7, eu_dst, utc or utc+N with whole hours` | bad `--clock` value (lowercase only) |
+| `unknown clock '...': use ny7, eu_dst, uk, us_eastern, sydney, utc or utc+N with whole hours` | bad `--clock` value (lowercase only) |
+| `H1: ... bars give ... days; on clock '...' the daily bars are rebuilt from H1 bars, ...` | the clock is 2 hours or more from New York + 7, so the daily bars come from `h1.csv`: export about 1,000 days of hourly bars ([the clock](input-files.md#the-clock)) |
 | `M15: 2000 bars given, at least 3001 needed` (or H1, D1) | not enough history |
 | `D1: bars are usually 900 seconds apart, expected 86400: wrong file, timeframe or time unit?` | the files are swapped |
 | `M15: tick_volume is zero on the last 50 bars; the model needs the tick count` | the export dropped tick volume |

@@ -23,7 +23,7 @@ docker run --rm \
 | Option | Meaning |
 | --- | --- |
 | `--m15`, `--h1`, `--d1` | the three files, as paths inside the container: `/bars/...` when your bars directory is mounted at `/bars` |
-| `--clock` | the bars' server clock, see [the clock](input-files.md#the-clock) (default `ny7`) |
+| `--clock` | the bars' server clock, see [the clock](input-files.md#the-clock) (default `ny7`); 2 hours or more from New York + 7, the daily bars are built from `--h1` and `--d1` is not read |
 | `--last N` | forecast the last N closed bars instead of only the last one (N is 1 or more; bars older than the newest that lack an input are skipped, so fewer rows can come back) |
 | `--drop-last` | the 15-minute file ends with the bar still forming |
 | `--json` | one JSON object per forecast instead of a text line |
